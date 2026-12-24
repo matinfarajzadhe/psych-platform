@@ -26,7 +26,7 @@ const createSchema = z.object({
 export async function GET(_request: Request, context: { params: Promise<{ organizationId: string }> }) {
   try {
     const { organizationId } = await context.params;
-    await requireOrganizationAccess(organizationId);
+    await requireOrganizationAccess(organizationId, ["OWNER", "ADMIN", "ANALYST"]);
     const assignments = await prisma.assessmentAssignment.findMany({
       where: { organizationId },
       orderBy: { createdAt: "desc" },
