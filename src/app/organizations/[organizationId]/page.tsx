@@ -26,8 +26,8 @@ export default async function OrganizationDetailPage({ params }: { params: Promi
 
   const canManage = user.role === "SUPER_ADMIN" || membership?.role === "OWNER" || membership?.role === "ADMIN";
   const groups = organization.groups.map(group => ({ id: group.id, name: group.name, _count: group._count }));
-  const members = organization.memberships.map(item => ({ id: item.id, role: item.role, user: item.user }));
-  const assignments = organization.assignments.map(item => ({ id: item.id, title: item.title, status: item.status, dueAt: item.dueAt?.toISOString() ?? null, group: item.group, version: item.version, _count: item._count }));
+  const members = canManage ? organization.memberships.map(item => ({ id: item.id, role: item.role, user: item.user })) : [];
+  const assignments = canManage ? organization.assignments.map(item => ({ id: item.id, title: item.title, status: item.status, dueAt: item.dueAt?.toISOString() ?? null, group: item.group, version: item.version, _count: item._count })) : [];
   const versions = publishedVersions.map(item => ({ id: item.id, version: item.version, title: item.assessment.title, slug: item.assessment.slug }));
 
   return <main className="min-h-screen bg-[#f7f7f3] px-4 py-10 md:px-8" dir="rtl">
