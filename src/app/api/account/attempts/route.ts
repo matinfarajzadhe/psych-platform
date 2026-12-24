@@ -39,6 +39,19 @@ export async function GET(request: Request) {
     }
 
     const { cursor, limit } = parsed.data;
+    if (cursor) {
+      const ownedCursor = await prisma.assessmentAttempt.findFirst({
+        where: { id: cursor, userId: user.id },
+        select: { id: true },
+      });
+      if (!ownedCursor) {
+        return NextResponse.json(
+          { error: { code: "INVALID_CURSOR", message: "نشانگر صفحه‌بندی معتبر نیست." } },
+          { status: 400, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+    }
+
     const rows = await prisma.assessmentAttempt.findMany({
       where: { userId: user.id },
       orderBy: [{ startedAt: "desc" }, { id: "desc" }],
