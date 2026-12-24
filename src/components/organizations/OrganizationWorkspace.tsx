@@ -11,8 +11,8 @@ type PublishedVersion = { id: string; title: string; slug: string; version: numb
 type Invitation = { id: string; mobile: string; role: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null; groups: { id: string; name: string }[] };
 type AvailableAssignment = { id: string; title: string; instructions: string | null; dueAt: string | null; allowRetake: boolean; group: string | null; assessment: { title: string; slug: string }; version: number; estimatedMins: number; latestAttempt: { id: string; status: string; startedAt: string; completedAt: string | null } | null };
 
-export function OrganizationWorkspace({ organizationId, canManage, groups, members, assignments, invitations, publishedVersions }: {
-  organizationId: string; canManage: boolean; groups: Group[]; members: Member[]; assignments: Assignment[]; invitations: Invitation[]; publishedVersions: PublishedVersion[];
+export function OrganizationWorkspace({ organizationId, canManage, canViewReports, groups, members, assignments, invitations, publishedVersions }: {
+  organizationId: string; canManage: boolean; canViewReports: boolean; groups: Group[]; members: Member[]; assignments: Assignment[]; invitations: Invitation[]; publishedVersions: PublishedVersion[];
 }) {
   const router = useRouter();
   const [groupName, setGroupName] = useState("");
@@ -203,7 +203,7 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
     <section className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
       <h2 className="font-extrabold">تکالیف ارزیابی</h2>
       <div className="mt-4 space-y-3">{assignments.length ? assignments.map(assignment=><article key={assignment.id} className="rounded-xl bg-[#f7f8f5] p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-bold">{assignment.title}</p><p className="mt-1 text-xs text-[#87918b]">{assignment.version.assessment.title} · v{assignment.version.version} · {assignment.group?.name || "تمام سازمان"}</p><p className="mt-1 text-[11px] text-[#87918b]">{assignment._count.attempts} تلاش ثبت‌شده {assignment.dueAt ? "· مهلت: "+new Date(assignment.dueAt).toLocaleString("fa-IR") : ""}</p></div><span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#62796b]">{assignment.status}</span></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-bold">{assignment.title}</p><p className="mt-1 text-xs text-[#87918b]">{assignment.version.assessment.title} · v{assignment.version.version} · {assignment.group?.name || "تمام سازمان"}</p><p className="mt-1 text-[11px] text-[#87918b]">{assignment._count.attempts} تلاش ثبت‌شده {assignment.dueAt ? "· مهلت: "+new Date(assignment.dueAt).toLocaleString("fa-IR") : ""}</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#62796b]">{assignment.status}</span>{canViewReports && <a href={`/organizations/${organizationId}/assignments/${assignment.id}/report`} className="rounded-full border border-[#dfe5dc] bg-white px-3 py-1.5 text-[10px] font-bold text-[#607368]">گزارش تجمیعی</a>}</div></div>
         {canManage && <div className="mt-3 flex gap-2">{assignment.status==="DRAFT" && <button disabled={busy===assignment.id} onClick={()=>void updateAssignment(assignment.id,"ACTIVE")} className="rounded-full bg-[#172a3a] px-4 py-2 text-[11px] font-bold text-white">فعال‌سازی</button>}{assignment.status==="ACTIVE" && <button disabled={busy===assignment.id} onClick={()=>void updateAssignment(assignment.id,"CLOSED")} className="rounded-full border border-[#e4d7c6] bg-white px-4 py-2 text-[11px] font-bold text-[#8b7145]">بستن تکلیف</button>}</div>}
       </article>) : <p className="text-xs text-[#87918b]">هنوز تکلیفی ساخته نشده است.</p>}</div>
     </section>
