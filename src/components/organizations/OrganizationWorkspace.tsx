@@ -29,6 +29,7 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
   const [notice, setNotice] = useState("");
   const [availableAssignments, setAvailableAssignments] = useState<AvailableAssignment[]>([]);
   const [loadingAvailable, setLoadingAvailable] = useState(true);
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -48,7 +49,7 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
   async function startAssignment(assignmentId: string) {
     setBusy(assignmentId); setError(""); setNotice("");
     try {
-      const response = await fetch(`/api/organizations/${organizationId}/assignments/${assignmentId}/start`, { method: "POST" });
+      const response = await fetch(`/api/organizations/${organizationId}/assignments/${assignmentId}/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ consentAccepted: true }) });
       const data = await response.json();
       if (!response.ok) {
         if (data?.error?.attemptId) { router.push(`/attempts/${data.error.attemptId}`); return; }
@@ -150,11 +151,12 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
     <section className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
       <h2 className="font-extrabold">تکالیف اختصاص‌یافته به شما</h2>
       <p className="mt-1 text-xs text-[#87918b]">ارزیابی‌های فعال سازمان که به کل سازمان یا گروه شما اختصاص یافته‌اند.</p>
+      <label className="mt-4 flex items-start gap-2 rounded-xl bg-[#f7f8f5] p-3 text-xs leading-6 text-[#78848b]"><input type="checkbox" checked={consentAccepted} onChange={e=>setConsentAccepted(e.target.checked)} className="mt-1"/> می‌دانم این ارزیابی ابزار خودسنجی/غربالگری است و به‌تنهایی تشخیص بالینی یا جایگزین نظر متخصص نیست؛ با آگاهی از شرایط آن شروع می‌کنم.</label>
       <div className="mt-4 space-y-3">
         {loadingAvailable ? <p className="text-xs text-[#87918b]">در حال دریافت تکالیف...</p> : availableAssignments.length ? availableAssignments.map(assignment => <article key={assignment.id} className="rounded-xl bg-[#f7f8f5] p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><p className="font-bold">{assignment.title}</p><p className="mt-1 text-xs text-[#87918b]">{assignment.assessment.title} · v{assignment.version} · {assignment.group || "تمام سازمان"}</p><p className="mt-1 text-[11px] text-[#87918b]">{assignment.instructions || "بدون توضیحات تکمیلی"}{assignment.dueAt ? " · مهلت: "+new Date(assignment.dueAt).toLocaleString("fa-IR") : ""}</p></div>
-            {assignment.latestAttempt?.status === "COMPLETED" && !assignment.allowRetake ? <span className="rounded-full bg-[#edf4ed] px-3 py-1.5 text-[10px] font-bold text-[#52715d]">تکمیل‌شده</span> : <button disabled={busy===assignment.id} onClick={()=>void startAssignment(assignment.id)} className="rounded-full bg-[#172a3a] px-4 py-2.5 text-[11px] font-bold text-white disabled:opacity-40">{busy===assignment.id?"در حال شروع...":assignment.latestAttempt?.status==="IN_PROGRESS"?"ادامه آزمون":"شروع آزمون"}</button>}
+            {assignment.latestAttempt?.status === "COMPLETED" && !assignment.allowRetake ? <span className="rounded-full bg-[#edf4ed] px-3 py-1.5 text-[10px] font-bold text-[#52715d]">تکمیل‌شده</span> : <button disabled={busy===assignment.id||!consentAccepted} onClick={()=>void startAssignment(assignment.id)} className="rounded-full bg-[#172a3a] px-4 py-2.5 text-[11px] font-bold text-white disabled:opacity-40">{busy===assignment.id?"در حال شروع...":assignment.latestAttempt?.status==="IN_PROGRESS"?"ادامه آزمون":"شروع آزمون"}</button>}
           </div>
         </article>) : <p className="text-xs text-[#87918b]">در حال حاضر تکلیف فعالی برای شما وجود ندارد.</p>}
       </div>
