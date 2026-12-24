@@ -72,7 +72,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    await requireAdminUser();
+    const actor = await requireAdminUser();
     const body = await request.json().catch(() => null);
     const parsed = createAssessmentSchema.safeParse(body);
     if (!parsed.success) {
@@ -143,6 +143,21 @@ export async function POST(request: Request) {
           },
         });
       }
+
+      await tx.auditLog.create({
+        data: {
+          actorUserId: actor.id,
+          action: "CREATE_DRAFT",
+          entity: "ASSESSMENT",
+          entityId: assessment.id,
+          metadata: {
+            slug: assessment.slug,
+            version: version.version,
+            questionCount: input.questions.length,
+            dimensionCount: input.dimensions.length,
+          },
+        },
+      });
 
       return {
         id: assessment.id,
