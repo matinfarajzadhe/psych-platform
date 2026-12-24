@@ -17,11 +17,11 @@ export default function HomePage() {
     <header className="container flex h-20 items-center justify-between">
       <Link href="/" className="text-2xl font-extrabold tracking-tight">آگاه<span className="text-[#789486]">.</span></Link>
       <nav className="hidden items-center gap-8 text-sm text-[#526271] md:flex">
-        <a href="#assessments">آزمون‌ها</a><a href="#approach">رویکرد ما</a><a href="#about">درباره ما</a>
+        <Link href="/assessments">آزمون‌ها</Link><a href="#approach">رویکرد ما</a><a href="#about">درباره ما</a>
       </nav>
       <div className="flex items-center gap-3">
         <Link href="/login" className="hidden rounded-full px-5 py-2.5 text-sm font-semibold md:block">ورود</Link>
-        <Link href="#assessments" className="rounded-full bg-[#172a3a] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#29465c]">شروع خودشناسی</Link>
+        <Link href="/assessments" className="rounded-full bg-[#172a3a] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#29465c]">شروع خودشناسی</Link>
       </div>
     </header>
 
@@ -31,7 +31,7 @@ export default function HomePage() {
         <h1 className="mt-5 max-w-2xl text-4xl font-extrabold leading-[1.55] tracking-tight md:text-6xl">شناخت خودت،<br/><span className="text-[#789486]">آغاز انتخاب‌های بهتر.</span></h1>
         <p className="mt-6 max-w-xl text-base leading-9 text-[#63717b] md:text-lg">فضایی برای شناخت الگوهای شخصیتی، درک روابط و کشف توانمندی‌ها؛ با ارزیابی‌های ساختارمند و گزارش‌هایی که به زبان روشن با تو صحبت می‌کنند.</p>
         <div className="mt-9 flex flex-wrap items-center gap-4">
-          <Link href="#assessments" className="inline-flex items-center gap-3 rounded-full bg-[#172a3a] px-7 py-4 text-sm font-bold text-white shadow-[0_18px_60px_rgba(23,42,58,.12)] transition hover:-translate-y-1">مشاهده ارزیابی‌ها <ArrowLeft size={17}/></Link>
+          <Link href="/assessments" className="inline-flex items-center gap-3 rounded-full bg-[#172a3a] px-7 py-4 text-sm font-bold text-white shadow-[0_18px_60px_rgba(23,42,58,.12)] transition hover:-translate-y-1">مشاهده ارزیابی‌ها <ArrowLeft size={17}/></Link>
           <span className="text-xs text-[#87918f]">شروعی آرام برای شناختی عمیق‌تر</span>
         </div>
         <div className="mt-12 flex gap-8 border-t border-[#e7e4dc] pt-6">
