@@ -28,7 +28,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    await requireAdminUser();
+    const actor = await requireAdminUser();
     const body = await request.json().catch(() => null);
     const parsed = categorySchema.safeParse(body);
     if (!parsed.success) {
@@ -38,7 +38,19 @@ export async function POST(request: Request) {
     if (existing) {
       return NextResponse.json({ error: { code: "CATEGORY_SLUG_EXISTS", message: "این شناسه دسته‌بندی قبلاً استفاده شده است." } }, { status: 409 });
     }
-    const category = await prisma.assessmentCategory.create({ data: parsed.data });
+    const category = await prisma.$transaction(async (tx) => {
+      const created = await tx.assessmentCategory.create({ data: parsed.data });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: actor.id,
+          action: "CREATE",
+          entity: "ASSESSMENT_CATEGORY",
+          entityId: created.id,
+          metadata: { slug: created.slug, title: created.title },
+        },
+      });
+      return created;
+    });
     return NextResponse.json({ category }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return adminErrorResponse(error);
