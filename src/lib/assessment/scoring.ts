@@ -104,6 +104,7 @@ export function scoreAssessment(
   }
 
   const buckets = new Map<string, { weightedTotal: number; totalWeight: number; min: number; max: number; count: number }>();
+  const dimensionScales = new Map<string, { min: number; max: number }>();
 
   for (const question of questions) {
     const optionId = answerByQuestion.get(question.id);
@@ -113,6 +114,13 @@ export function scoreAssessment(
     const scores = question.options.map((option) => option.score);
     const min = Math.min(...scores);
     const max = Math.max(...scores);
+    const knownScale = dimensionScales.get(question.dimensionKey);
+    if (knownScale && (knownScale.min !== min || knownScale.max !== max)) {
+      throw new ScoringInputError(
+        `Dimension ${question.dimensionKey} mixes incompatible item score ranges.`,
+      );
+    }
+    dimensionScales.set(question.dimensionKey, { min, max });
     const value = question.reverseScore ? min + max - selected.score : selected.score;
     const weight = question.weight ?? 1;
 
