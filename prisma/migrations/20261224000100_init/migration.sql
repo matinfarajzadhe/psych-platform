@@ -1,0 +1,142 @@
+-- Initial schema for the Persian psychology assessment platform.
+CREATE TYPE "UserRole" AS ENUM ('USER', 'ADMIN', 'SUPER_ADMIN', 'ORGANIZATION_ADMIN');
+CREATE TYPE "AssessmentStatus" AS ENUM ('DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED');
+CREATE TYPE "AttemptStatus" AS ENUM ('IN_PROGRESS', 'COMPLETED', 'ABANDONED');
+CREATE TYPE "OrderStatus" AS ENUM ('PENDING', 'PAID', 'FAILED', 'REFUNDED');
+
+CREATE TABLE "User" (
+  "id" TEXT NOT NULL,
+  "mobile" TEXT NOT NULL,
+  "email" TEXT,
+  "displayName" TEXT,
+  "role" "UserRole" NOT NULL DEFAULT 'USER',
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AssessmentCategory" (
+  "id" TEXT NOT NULL,
+  "slug" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "description" TEXT,
+  "sortOrder" INTEGER NOT NULL DEFAULT 0,
+  CONSTRAINT "AssessmentCategory_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "Assessment" (
+  "id" TEXT NOT NULL,
+  "slug" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "subtitle" TEXT,
+  "description" TEXT NOT NULL,
+  "status" "AssessmentStatus" NOT NULL DEFAULT 'DRAFT',
+  "categoryId" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "Assessment_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AssessmentVersion" (
+  "id" TEXT NOT NULL,
+  "assessmentId" TEXT NOT NULL,
+  "version" INTEGER NOT NULL,
+  "estimatedMins" INTEGER NOT NULL,
+  "isPublished" BOOLEAN NOT NULL DEFAULT false,
+  "scientificNote" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "AssessmentVersion_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "Dimension" (
+  "id" TEXT NOT NULL,
+  "versionId" TEXT NOT NULL,
+  "key" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "description" TEXT,
+  CONSTRAINT "Dimension_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "Question" (
+  "id" TEXT NOT NULL,
+  "versionId" TEXT NOT NULL,
+  "dimensionId" TEXT,
+  "prompt" TEXT NOT NULL,
+  "sortOrder" INTEGER NOT NULL DEFAULT 0,
+  "reverseScore" BOOLEAN NOT NULL DEFAULT false,
+  "weight" DOUBLE PRECISION NOT NULL DEFAULT 1,
+  CONSTRAINT "Question_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AnswerOption" (
+  "id" TEXT NOT NULL,
+  "questionId" TEXT NOT NULL,
+  "label" TEXT NOT NULL,
+  "score" DOUBLE PRECISION NOT NULL,
+  "sortOrder" INTEGER NOT NULL DEFAULT 0,
+  CONSTRAINT "AnswerOption_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AssessmentAttempt" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT,
+  "versionId" TEXT NOT NULL,
+  "status" "AttemptStatus" NOT NULL DEFAULT 'IN_PROGRESS',
+  "answers" JSONB,
+  "rawScores" JSONB,
+  "accessTokenHash" TEXT,
+  "consentAcceptedAt" TIMESTAMP(3),
+  "expiresAt" TIMESTAMP(3),
+  "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  "completedAt" TIMESTAMP(3),
+  CONSTRAINT "AssessmentAttempt_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "Order" (
+  "id" TEXT NOT NULL,
+  "userId" TEXT NOT NULL,
+  "amount" INTEGER NOT NULL,
+  "currency" TEXT NOT NULL DEFAULT 'IRR',
+  "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
+  "provider" TEXT,
+  "providerRef" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "paidAt" TIMESTAMP(3),
+  CONSTRAINT "Order_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "User_mobile_key" ON "User"("mobile");
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE UNIQUE INDEX "AssessmentCategory_slug_key" ON "AssessmentCategory"("slug");
+CREATE UNIQUE INDEX "Assessment_slug_key" ON "Assessment"("slug");
+CREATE UNIQUE INDEX "AssessmentVersion_assessmentId_version_key" ON "AssessmentVersion"("assessmentId", "version");
+CREATE INDEX "AssessmentVersion_assessmentId_isPublished_version_idx" ON "AssessmentVersion"("assessmentId", "isPublished", "version");
+CREATE UNIQUE INDEX "Dimension_versionId_key_key" ON "Dimension"("versionId", "key");
+CREATE INDEX "Question_versionId_sortOrder_idx" ON "Question"("versionId", "sortOrder");
+CREATE INDEX "AnswerOption_questionId_sortOrder_idx" ON "AnswerOption"("questionId", "sortOrder");
+CREATE UNIQUE INDEX "AssessmentAttempt_accessTokenHash_key" ON "AssessmentAttempt"("accessTokenHash");
+CREATE INDEX "AssessmentAttempt_versionId_status_idx" ON "AssessmentAttempt"("versionId", "status");
+CREATE INDEX "AssessmentAttempt_userId_startedAt_idx" ON "AssessmentAttempt"("userId", "startedAt");
+CREATE INDEX "AssessmentAttempt_expiresAt_idx" ON "AssessmentAttempt"("expiresAt");
+CREATE INDEX "Order_userId_createdAt_idx" ON "Order"("userId", "createdAt");
+CREATE INDEX "Order_status_createdAt_idx" ON "Order"("status", "createdAt");
+
+ALTER TABLE "Assessment" ADD CONSTRAINT "Assessment_categoryId_fkey"
+  FOREIGN KEY ("categoryId") REFERENCES "AssessmentCategory"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "AssessmentVersion" ADD CONSTRAINT "AssessmentVersion_assessmentId_fkey"
+  FOREIGN KEY ("assessmentId") REFERENCES "Assessment"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Dimension" ADD CONSTRAINT "Dimension_versionId_fkey"
+  FOREIGN KEY ("versionId") REFERENCES "AssessmentVersion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Question" ADD CONSTRAINT "Question_versionId_fkey"
+  FOREIGN KEY ("versionId") REFERENCES "AssessmentVersion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Question" ADD CONSTRAINT "Question_dimensionId_fkey"
+  FOREIGN KEY ("dimensionId") REFERENCES "Dimension"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "AnswerOption" ADD CONSTRAINT "AnswerOption_questionId_fkey"
+  FOREIGN KEY ("questionId") REFERENCES "Question"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "AssessmentAttempt" ADD CONSTRAINT "AssessmentAttempt_userId_fkey"
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "AssessmentAttempt" ADD CONSTRAINT "AssessmentAttempt_versionId_fkey"
+  FOREIGN KEY ("versionId") REFERENCES "AssessmentVersion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Order" ADD CONSTRAINT "Order_userId_fkey"
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
