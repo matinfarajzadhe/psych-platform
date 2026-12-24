@@ -51,6 +51,7 @@ model User {
   attempts    AssessmentAttempt[]
   orders      Order[]
   sessions    AuthSession[]
+  auditLogs   AuditLog[]
 }
 
 model AssessmentCategory {
@@ -198,4 +199,18 @@ model AuthSession {
 
   @@index([userId, expiresAt])
   @@index([expiresAt, revokedAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  actor       User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  action      String
+  entity      String
+  entityId    String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([actorUserId, createdAt])
+  @@index([entity, entityId, createdAt])
 }
