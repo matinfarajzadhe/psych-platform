@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { AttemptStatus, Prisma } from "@prisma/client";
+import { AttemptStatus } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export const GUEST_ATTEMPT_TTL_HOURS = 24;

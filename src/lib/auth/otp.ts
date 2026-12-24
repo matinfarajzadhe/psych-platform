@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { OtpDeliveryStatus, Prisma } from "@prisma/client";
+import { OtpDeliveryStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -258,10 +258,6 @@ export function getClientIp(request: Request): string {
   // For rate-limiting only. Configure the reverse proxy to overwrite this header;
   // do not treat a client-supplied forwarding header as an authorization signal.
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
-
-export function safeJson(value: unknown): Prisma.InputJsonValue {
-  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
 export const AUTH_SESSION_TTL_SECONDS = SESSION_TTL_MS / 1000;
