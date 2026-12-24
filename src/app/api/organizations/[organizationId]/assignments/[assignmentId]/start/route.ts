@@ -44,44 +44,60 @@ export async function POST(request: Request, context: { params: Promise<{ organi
       return NextResponse.json({ error: { code: "ASSESSMENT_NOT_READY", message: "نسخه آزمون برای اجرا آماده نیست." } }, { status: 409 });
     }
 
-    const previous = await prisma.organizationAssignmentAttempt.findMany({
-      where: { assignmentId, assignedUserId: access.user.id },
-      orderBy: { createdAt: "desc" },
-      take: 1,
-      include: { attempt: { select: { id: true, status: true, expiresAt: true } } },
-    });
-    const latest = previous[0]?.attempt;
-    if (latest && latest.status === "IN_PROGRESS" && latest.expiresAt && latest.expiresAt > now) {
-      return NextResponse.json({ error: { code: "ATTEMPT_ALREADY_IN_PROGRESS", message: "یک تلاش نیمه‌تمام برای این تکلیف دارید؛ از بخش تاریخچه آزمون آن را ادامه دهید.", attemptId: latest.id } }, { status: 409 });
-    }
-    if (latest && !assignment.allowRetake && latest.status === "COMPLETED") {
-      return NextResponse.json({ error: { code: "RETAKE_NOT_ALLOWED", message: "این تکلیف قبلاً تکمیل شده و امکان تکرار آن وجود ندارد." } }, { status: 409 });
-    }
-
     const accessToken = createGuestAccessToken();
     const defaultExpiry = new Date(now.getTime() + GUEST_ATTEMPT_TTL_HOURS * 60 * 60 * 1000);
     const limits = [assignment.closesAt, assignment.dueAt].filter((value): value is Date => value !== null);
     const expiresAt = limits.reduce((earliest, value) => value < earliest ? value : earliest, defaultExpiry);
-    const created = await prisma.$transaction(async tx => {
-      const attempt = await tx.assessmentAttempt.create({
-        data: {
-          userId: access.user.id,
-          versionId: assignment.versionId,
-          status: "IN_PROGRESS",
-          answers: {},
-          accessTokenHash: hashAccessToken(accessToken),
-          consentAcceptedAt: now,
-          expiresAt,
-        },
-      });
-      await tx.organizationAssignmentAttempt.create({
-        data: { assignmentId, attemptId: attempt.id, assignedUserId: access.user.id },
-      });
-      await tx.auditLog.create({
-        data: { actorUserId: access.user.id, action: "START_ORGANIZATION_ASSESSMENT", entity: "ASSESSMENT_ASSIGNMENT", entityId: assignmentId, metadata: { organizationId, attemptId: attempt.id } },
-      });
-      return attempt;
-    });
+
+    let result: { kind: "created"; attempt: { id: string } } | { kind: "in_progress"; attemptId: string } | { kind: "completed" };
+    try {
+      result = await prisma.$transaction(async tx => {
+        const previous = await tx.organizationAssignmentAttempt.findFirst({
+          where: { assignmentId, assignedUserId: access.user.id },
+          orderBy: { createdAt: "desc" },
+          include: { attempt: { select: { id: true, status: true, expiresAt: true } } },
+        });
+        const latest = previous?.attempt;
+        if (latest && latest.status === "IN_PROGRESS" && latest.expiresAt && latest.expiresAt > now) {
+          return { kind: "in_progress" as const, attemptId: latest.id };
+        }
+        if (latest && !assignment.allowRetake && latest.status === "COMPLETED") {
+          return { kind: "completed" as const };
+        }
+
+        const attempt = await tx.assessmentAttempt.create({
+          data: {
+            userId: access.user.id,
+            versionId: assignment.versionId,
+            status: "IN_PROGRESS",
+            answers: {},
+            accessTokenHash: hashAccessToken(accessToken),
+            consentAcceptedAt: now,
+            expiresAt,
+          },
+        });
+        await tx.organizationAssignmentAttempt.create({
+          data: { assignmentId, attemptId: attempt.id, assignedUserId: access.user.id },
+        });
+        await tx.auditLog.create({
+          data: { actorUserId: access.user.id, action: "START_ORGANIZATION_ASSESSMENT", entity: "ASSESSMENT_ASSIGNMENT", entityId: assignmentId, metadata: { organizationId, attemptId: attempt.id } },
+        });
+        return { kind: "created" as const, attempt };
+      }, { isolationLevel: "Serializable" });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") {
+        return NextResponse.json({ error: { code: "START_CONFLICT", message: "درخواست شروع هم‌زمان دیگری ثبت شد؛ صفحه را تازه‌سازی و دوباره تلاش کنید." } }, { status: 409 });
+      }
+      throw error;
+    }
+
+    if (result.kind === "in_progress") {
+      return NextResponse.json({ error: { code: "ATTEMPT_ALREADY_IN_PROGRESS", message: "یک تلاش نیمه‌تمام برای این تکلیف دارید؛ در حال انتقال به همان آزمون هستید.", attemptId: result.attemptId } }, { status: 409 });
+    }
+    if (result.kind === "completed") {
+      return NextResponse.json({ error: { code: "RETAKE_NOT_ALLOWED", message: "این تکلیف قبلاً تکمیل شده و امکان تکرار آن وجود ندارد." } }, { status: 409 });
+    }
+    const created = result.attempt;
 
     const response = NextResponse.json({
       attemptId: created.id,
