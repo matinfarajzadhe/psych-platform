@@ -14,10 +14,14 @@
 - محافظت server-side پنل مدیریت بر اساس نقش ADMIN/SUPER_ADMIN
 - داشبورد مدیریت، فهرست آزمون‌ها، مدیریت دسته‌بندی و فرم ایجاد آزمون پیش‌نویس
 - API مدیریتی برای داشبورد، دسته‌بندی و ایجاد آزمون؛ ایجادها با AuditLog ثبت می‌شوند
+- ارتقا به Prisma ORM 7.10.1 با Prisma Client generator جدید و PostgreSQL Driver Adapter
+- انتقال تنظیمات CLI به prisma.config.ts و seed TypeScript
+- ارتقای Next.js به نسخه وصله‌شده شاخه 15.5.x
 - GitHub Actions برای Prisma validation، lint، typecheck، unit test و build
 - مسترپرامپت: [MASTER_PROMPT.md](./MASTER_PROMPT.md)
 - قرارداد API آزمون: [ASSESSMENT_API.md](./ASSESSMENT_API.md)
 - راه‌اندازی مدیر ارشد: [ADMIN_SETUP.md](./ADMIN_SETUP.md)
+- یادداشت ارتقای Prisma: [PRISMA_UPGRADE.md](./PRISMA_UPGRADE.md)
 
 ## محدودیت‌ها و موارد باز
 - موتور عمومی امتیازدهی، کلید معتبر هیچ آزمون روان‌سنجی مشخصی نیست.
@@ -27,11 +31,11 @@
 - اتصال تلاش مهمان به حساب، ادامه بین دستگاه‌ها، Redis rate limit و سیاست حذف/export داده نیازمند تکمیل‌اند.
 - پنل مدیریت هنوز مدیریت نسخه‌های بعدی، مستندات علمی، بازبینی/انتشار، کاربران و گزارش‌های پیشرفته را ندارد.
 - پرداخت، AI، PDF، تلگرام، referral و پورتال سازمانی هنوز end-to-end پیاده‌سازی نشده‌اند.
-- نتیجه CI باید بعد از اجرای commit نهایی بررسی شود؛ queued یا pending به معنای موفقیت نیست.
+- CI نسخه جدید پس از ارتقای Prisma هنوز باید بررسی شود؛ نتیجه قبلی مربوط به Prisma 6 و پیش از ارتقا است.
 
 ## گام بعدی
-1. بررسی و اصلاح نتیجه CI
-2. تست یکپارچه با PostgreSQL و مرورگر
+1. تأیید کامل CI پس از ارتقای Prisma 7
+2. تست یکپارچه migration و اجرای seed روی PostgreSQL واقعی
 3. نسخه‌بندی و گردش تأیید علمی/حقوقی و جلوگیری قطعی از تغییر نسخه منتشرشده
 4. مدیریت کاربران، مجوزهای granular و AuditLog viewer
 5. اتصال سرویس پیامک واقعی و مسیرهای پرداخت

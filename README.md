@@ -3,7 +3,7 @@
 مخزن توسعه پلتفرم ارزیابی شخصیت، خودشناسی و رشد فردی. سند مرجع در [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md)، قرارداد اجرای آزمون در [docs/ASSESSMENT_API.md](docs/ASSESSMENT_API.md) و وضعیت اجرایی در [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) قرار دارد.
 
 ## پیش‌نیازها
-- Node.js 20+
+- Node.js 22+
 - PostgreSQL 15+
 - npm
 
@@ -20,30 +20,34 @@
    ```bash
    npm install
    ```
-5. تولید Prisma Client و اجرای migration:
+5. تولید Prisma Client، اجرای migration و seed:
    ```bash
    npm run db:generate
    npm run db:migrate
-npm run db:seed
+   npm run db:seed
    ```
 6. اجرای سایت:
    ```bash
    npm run dev
    ```
 
+Prisma 7 از Driver Adapter برای PostgreSQL استفاده می‌کند و پیکربندی CLI در `prisma.config.ts` قرار دارد. خروجی Prisma Client در `src/generated/prisma` تولید می‌شود و نباید به‌صورت دستی ویرایش یا commit شود.
+
 ## فرمان‌ها
 - `npm run dev`: توسعه محلی
 - `npm run build`: ساخت production
 - `npm run typecheck`: بررسی TypeScript
 - `npm test`: تست‌های واحد
-- `npm run lint`: بررسی lint
+- `npm run lint`: بررسی ESLint
 - `npm run db:generate`: تولید Prisma Client
 - `npm run db:migrate`: اجرای migration در محیط توسعه
+- `npm run db:migrate:deploy`: اجرای migrationهای منتشرشده
+- `npm run db:seed`: ساخت دسته‌بندی‌های آغازین
 
 ## وضعیت فعلی
 - صفحه اصلی فارسی RTL و فهرست ارزیابی‌های منتشرشده
-- صفحه معرفی و شروع ارزیابی
-- اجرای آزمون مهمان، ذخیره پاسخ و نهایی‌سازی با کلید موقت امن
+- صفحه معرفی، شروع و اجرای آزمون مهمان
+- ذخیره پاسخ و نهایی‌سازی با کلید موقت امن
 - ورود/ساخت حساب با موبایل و OTP، نشست HttpOnly و خروج
 - داشبورد مدیریت پایه، مدیریت دسته‌بندی‌ها و ایجاد آزمون پیش‌نویس
 - ثبت رخدادهای ایجاد دسته و آزمون در AuditLog
