@@ -17,6 +17,10 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
   const [groupName, setGroupName] = useState("");
   const [groupDescription, setGroupDescription] = useState("");
   const [mobile, setMobile] = useState("");
+  const [inviteMobile, setInviteMobile] = useState("");
+  const [inviteRole, setInviteRole] = useState("MEMBER");
+  const [inviteGroup, setInviteGroup] = useState("");
+  const [inviteUrl, setInviteUrl] = useState("");
   const [memberRole, setMemberRole] = useState("MEMBER");
   const [memberGroup, setMemberGroup] = useState("");
   const [versionId, setVersionId] = useState(publishedVersions[0]?.id ?? "");
@@ -115,6 +119,20 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
           <label className="block text-xs font-bold text-[#607168]">گروه<select value={memberGroup} onChange={e=>setMemberGroup(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-3 py-3 text-sm"><option value="">بدون گروه</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
         </div>
         <button disabled={busy==="member"||!mobile.trim()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#172a3a] px-5 py-3 text-xs font-bold text-white disabled:opacity-40">{busy==="member"?<LoaderCircle className="animate-spin" size={14}/>:<Plus size={14}/>} افزودن عضو</button>
+      </form>
+      <form onSubmit={event => submit(event, "invite", async () => {
+        const data = await send(`/api/organizations/${organizationId}/invitations`, "POST", { mobile: inviteMobile, role: inviteRole, groupIds: inviteGroup ? [inviteGroup] : [] });
+        setInviteUrl(data.inviteUrl); setInviteMobile("");
+      })} className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+        <h2 className="font-extrabold">دعوت عضو جدید</h2>
+        <p className="mt-1 text-xs leading-6 text-[#87918b]">پیوند امن دعوت برای شماره موبایل مشخص‌شده ساخته می‌شود؛ آن را برای همان شخص ارسال کنید.</p>
+        <label className="mt-4 block text-xs font-bold text-[#607168]">شماره موبایل دعوت‌شونده<input required dir="ltr" value={inviteMobile} onChange={e=>setInviteMobile(e.target.value)} placeholder="09123456789" className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-4 py-3 text-sm"/></label>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block text-xs font-bold text-[#607168]">نقش<select value={inviteRole} onChange={e=>setInviteRole(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-3 py-3 text-sm"><option value="MEMBER">عضو</option><option value="ANALYST">تحلیل‌گر</option><option value="ADMIN">مدیر سازمان</option></select></label>
+          <label className="block text-xs font-bold text-[#607168]">گروه<select value={inviteGroup} onChange={e=>setInviteGroup(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-3 py-3 text-sm"><option value="">بدون گروه</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+        </div>
+        <button disabled={busy==="invite"||!inviteMobile.trim()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#172a3a] px-5 py-3 text-xs font-bold text-white disabled:opacity-40">{busy==="invite"?<LoaderCircle className="animate-spin" size={14}/>:<Plus size={14}/>} ساخت پیوند دعوت</button>
+        {inviteUrl && <div className="mt-4 rounded-xl bg-[#f7f8f5] p-3"><p className="text-[11px] font-bold text-[#607168]">پیوند دعوت · اعتبار ۷ روز</p><p dir="ltr" className="mt-2 break-all text-xs text-[#668675]">{inviteUrl}</p><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(inviteUrl);setNotice("پیوند دعوت کپی شد.");}catch{setError("کپی خودکار ممکن نیست؛ پیوند را دستی انتخاب و کپی کنید.");}}} className="mt-3 rounded-full border border-[#dfe5dc] bg-white px-4 py-2 text-[11px] font-bold text-[#607368]">کپی پیوند</button></div>}
       </form>
     </section>}
 
