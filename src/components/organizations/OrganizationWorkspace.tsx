@@ -1,0 +1,124 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Users, Layers, ClipboardList, LoaderCircle, CheckCircle2 } from "lucide-react";
+
+type Group = { id: string; name: string; _count: { members: number; assignments: number } };
+type Member = { id: string; role: string; user: { id: string; mobile: string; displayName: string | null } };
+type Assignment = { id: string; title: string; status: string; dueAt: string | null; group: { name: string } | null; version: { version: number; assessment: { title: string; slug: string } }; _count: { attempts: number } };
+type PublishedVersion = { id: string; title: string; slug: string; version: number };
+
+export function OrganizationWorkspace({ organizationId, canManage, groups, members, assignments, publishedVersions }: {
+  organizationId: string; canManage: boolean; groups: Group[]; members: Member[]; assignments: Assignment[]; publishedVersions: PublishedVersion[];
+}) {
+  const router = useRouter();
+  const [groupName, setGroupName] = useState("");
+  const [groupDescription, setGroupDescription] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [memberRole, setMemberRole] = useState("MEMBER");
+  const [memberGroup, setMemberGroup] = useState("");
+  const [versionId, setVersionId] = useState(publishedVersions[0]?.id ?? "");
+  const [assignmentTitle, setAssignmentTitle] = useState("");
+  const [assignmentGroup, setAssignmentGroup] = useState("");
+  const [dueAt, setDueAt] = useState("");
+  const [allowRetake, setAllowRetake] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function send(path: string, method: string, body: unknown) {
+    const response = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data?.error?.message || "عملیات انجام نشد.");
+    return data;
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>, key: string, action: () => Promise<void>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(key); setError(""); setNotice("");
+    try { await action(); setNotice("عملیات با موفقیت انجام شد."); router.refresh(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "خطای نامشخص رخ داد."); }
+    finally { setBusy(""); }
+  }
+
+  async function updateAssignment(assignmentId: string, status: "ACTIVE" | "CLOSED") {
+    setBusy(assignmentId); setError(""); setNotice("");
+    try {
+      await send(`/api/organizations/${organizationId}/assignments/${assignmentId}`, "PATCH", { status });
+      setNotice(status === "ACTIVE" ? "تکلیف فعال شد." : "تکلیف بسته شد.");
+      router.refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "خطای نامشخص رخ داد."); }
+    finally { setBusy(""); }
+  }
+
+  return <div className="mt-7 space-y-7">
+    {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+    {notice && <p role="status" className="rounded-xl bg-[#edf4ed] p-4 text-sm text-[#52715d]">{notice}</p>}
+
+    <section className="grid gap-4 lg:grid-cols-3">
+      <div className="rounded-2xl border border-[#e7e8e1] bg-white p-5"><div className="flex items-center gap-2 text-[#789486]"><Layers size={18}/><strong className="text-sm text-[#172a3a]">گروه‌ها</strong></div><p className="mt-3 text-2xl font-extrabold">{groups.length}</p><p className="mt-1 text-xs text-[#87918b]">گروه‌های سازمانی</p></div>
+      <div className="rounded-2xl border border-[#e7e8e1] bg-white p-5"><div className="flex items-center gap-2 text-[#789486]"><Users size={18}/><strong className="text-sm text-[#172a3a]">اعضا</strong></div><p className="mt-3 text-2xl font-extrabold">{members.length}</p><p className="mt-1 text-xs text-[#87918b]">عضویت‌های فعال</p></div>
+      <div className="rounded-2xl border border-[#e7e8e1] bg-white p-5"><div className="flex items-center gap-2 text-[#789486]"><ClipboardList size={18}/><strong className="text-sm text-[#172a3a]">تکالیف ارزیابی</strong></div><p className="mt-3 text-2xl font-extrabold">{assignments.length}</p><p className="mt-1 text-xs text-[#87918b]">تکالیف ساخته‌شده</p></div>
+    </section>
+
+    {canManage && <section className="grid gap-5 lg:grid-cols-2">
+      <form onSubmit={event => submit(event, "group", async () => { await send(`/api/organizations/${organizationId}/groups`, "POST", { name: groupName, description: groupDescription || null }); setGroupName(""); setGroupDescription(""); })} className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+        <h2 className="font-extrabold">ساخت گروه جدید</h2>
+        <label className="mt-4 block text-xs font-bold text-[#607168]">نام گروه<input required minLength={2} maxLength={120} value={groupName} onChange={e=>setGroupName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-4 py-3 text-sm outline-none focus:border-[#789486]"/></label>
+        <label className="mt-3 block text-xs font-bold text-[#607168]">توضیحات<textarea maxLength={1000} rows={2} value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-4 py-3 text-sm outline-none focus:border-[#789486]"/></label>
+        <button disabled={busy==="group"||!groupName.trim()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#172a3a] px-5 py-3 text-xs font-bold text-white disabled:opacity-40">{busy==="group"?<LoaderCircle className="animate-spin" size={14}/>:<Plus size={14}/>} ساخت گروه</button>
+      </form>
+
+      <form onSubmit={event => submit(event, "member", async () => { await send(`/api/organizations/${organizationId}/members`, "POST", { mobile, role: memberRole, groupIds: memberGroup ? [memberGroup] : [] }); setMobile(""); })} className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+        <h2 className="font-extrabold">افزودن عضو موجود</h2>
+        <p className="mt-1 text-xs leading-6 text-[#87918b]">کاربر باید قبلاً با این شماره در سامانه حساب ساخته باشد.</p>
+        <label className="mt-4 block text-xs font-bold text-[#607168]">شماره موبایل<input required dir="ltr" value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="09123456789" className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-4 py-3 text-sm outline-none focus:border-[#789486]"/></label>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block text-xs font-bold text-[#607168]">نقش<select value={memberRole} onChange={e=>setMemberRole(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-3 py-3 text-sm"><option value="MEMBER">عضو</option><option value="ANALYST">تحلیل‌گر</option><option value="ADMIN">مدیر سازمان</option></select></label>
+          <label className="block text-xs font-bold text-[#607168]">گروه<select value={memberGroup} onChange={e=>setMemberGroup(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-3 py-3 text-sm"><option value="">بدون گروه</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+        </div>
+        <button disabled={busy==="member"||!mobile.trim()} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#172a3a] px-5 py-3 text-xs font-bold text-white disabled:opacity-40">{busy==="member"?<LoaderCircle className="animate-spin" size={14}/>:<Plus size={14}/>} افزودن عضو</button>
+      </form>
+    </section>}
+
+    {canManage && <form onSubmit={event => submit(event, "assignment", async () => {
+      await send(`/api/organizations/${organizationId}/assignments`, "POST", {
+        versionId, groupId: assignmentGroup || null, title: assignmentTitle,
+        dueAt: dueAt ? new Date(dueAt).toISOString() : null, allowRetake,
+      });
+      setAssignmentTitle(""); setDueAt(""); setAssignmentGroup(""); setAllowRetake(false);
+    })} className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+      <h2 className="font-extrabold">ساخت تکلیف ارزیابی</h2>
+      <p className="mt-1 text-xs leading-6 text-[#87918b]">فقط نسخه‌های منتشرشده آزمون قابل تخصیص‌اند. تکلیف پس از ساخت در حالت پیش‌نویس قرار می‌گیرد.</p>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <label className="block text-xs font-bold text-[#607168]">عنوان تکلیف<input required minLength={2} maxLength={160} value={assignmentTitle} onChange={e=>setAssignmentTitle(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-4 py-3 text-sm outline-none focus:border-[#789486]"/></label>
+        <label className="block text-xs font-bold text-[#607168]">آزمون و نسخه<select required value={versionId} onChange={e=>setVersionId(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-3 py-3 text-sm"><option value="">انتخاب آزمون</option>{publishedVersions.map(version=><option key={version.id} value={version.id}>{version.title} · v{version.version}</option>)}</select></label>
+        <label className="block text-xs font-bold text-[#607168]">گروه هدف<select value={assignmentGroup} onChange={e=>setAssignmentGroup(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-3 py-3 text-sm"><option value="">همه اعضای سازمان</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+        <label className="block text-xs font-bold text-[#607168]">مهلت انجام<input type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5e7df] bg-[#fbfcf9] px-4 py-3 text-sm outline-none focus:border-[#789486]"/></label>
+      </div>
+      <label className="mt-4 inline-flex items-center gap-2 text-xs text-[#607168]"><input type="checkbox" checked={allowRetake} onChange={e=>setAllowRetake(e.target.checked)}/> اجازه تکرار آزمون پس از تکمیل</label>
+      <div><button disabled={busy==="assignment"||!assignmentTitle.trim()||!versionId} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#172a3a] px-5 py-3 text-xs font-bold text-white disabled:opacity-40">{busy==="assignment"?<LoaderCircle className="animate-spin" size={14}/>:<Plus size={14}/>} ساخت پیش‌نویس تکلیف</button></div>
+    </form>}
+
+    <section className="grid gap-5 lg:grid-cols-2">
+      <div className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+        <h2 className="font-extrabold">اعضای سازمان</h2>
+        <div className="mt-4 space-y-3">{members.length ? members.map(member=><div key={member.id} className="flex items-center justify-between gap-3 border-b border-[#f0f0ea] pb-3 last:border-0"><div><p className="text-sm font-bold">{member.user.displayName || member.user.mobile}</p><p className="mt-1 text-[11px] text-[#87918b]" dir="ltr">{member.user.mobile}</p></div><span className="rounded-full bg-[#f3f5f0] px-3 py-1 text-[10px] font-bold text-[#62796b]">{member.role}</span></div>) : <p className="text-xs text-[#87918b]">هنوز عضوی ثبت نشده است.</p>}</div>
+      </div>
+      <div className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+        <h2 className="font-extrabold">گروه‌ها</h2>
+        <div className="mt-4 space-y-3">{groups.length ? groups.map(group=><div key={group.id} className="flex items-center justify-between gap-3 border-b border-[#f0f0ea] pb-3 last:border-0"><p className="text-sm font-bold">{group.name}</p><span className="text-[11px] text-[#87918b]">{group._count.members} عضو · {group._count.assignments} تکلیف</span></div>) : <p className="text-xs text-[#87918b]">هنوز گروهی ساخته نشده است.</p>}</div>
+      </div>
+    </section>
+
+    <section className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+      <h2 className="font-extrabold">تکالیف ارزیابی</h2>
+      <div className="mt-4 space-y-3">{assignments.length ? assignments.map(assignment=><article key={assignment.id} className="rounded-xl bg-[#f7f8f5] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-bold">{assignment.title}</p><p className="mt-1 text-xs text-[#87918b]">{assignment.version.assessment.title} · v{assignment.version.version} · {assignment.group?.name || "تمام سازمان"}</p><p className="mt-1 text-[11px] text-[#87918b]">{assignment._count.attempts} تلاش ثبت‌شده {assignment.dueAt ? "· مهلت: "+new Date(assignment.dueAt).toLocaleString("fa-IR") : ""}</p></div><span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-[#62796b]">{assignment.status}</span></div>
+        {canManage && <div className="mt-3 flex gap-2">{assignment.status==="DRAFT" && <button disabled={busy===assignment.id} onClick={()=>void updateAssignment(assignment.id,"ACTIVE")} className="rounded-full bg-[#172a3a] px-4 py-2 text-[11px] font-bold text-white">فعال‌سازی</button>}{assignment.status==="ACTIVE" && <button disabled={busy===assignment.id} onClick={()=>void updateAssignment(assignment.id,"CLOSED")} className="rounded-full border border-[#e4d7c6] bg-white px-4 py-2 text-[11px] font-bold text-[#8b7145]">بستن تکلیف</button>}</div>}
+      </article>) : <p className="text-xs text-[#87918b]">هنوز تکلیفی ساخته نشده است.</p>}</div>
+    </section>
+  </div>;
+}
