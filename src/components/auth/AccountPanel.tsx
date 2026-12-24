@@ -41,6 +41,7 @@ export function AccountPanel() {
         <Link href="/assessments" className="rounded-2xl bg-[#f3f5f0] p-5 transition hover:bg-[#eaf0eb]"><strong>ارزیابی‌ها</strong><p className="mt-2 text-xs leading-6 text-[#78848b]">مشاهده ارزیابی‌های منتشرشده</p></Link>
         <div className="rounded-2xl border border-[#eeece6] p-5"><strong>تاریخچه آزمون‌ها</strong><p className="mt-2 text-xs leading-6 text-[#78848b]">اتصال سوابق به حساب در مرحله بعد تکمیل می‌شود.</p></div>
       </div>
+      {(user.role === "ADMIN" || user.role === "SUPER_ADMIN") && <Link href="/admin" className="mt-8 ml-3 inline-flex items-center gap-2 rounded-full bg-[#edf2ed] px-5 py-3 text-sm font-bold text-[#56715f]">ورود به پنل مدیریت</Link>}
       <button onClick={logout} className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#e7e5dd] px-5 py-3 text-sm font-bold text-[#5d6c6d]"><LogOut size={16}/> خروج از حساب</button>
     </div>
   </section>;
