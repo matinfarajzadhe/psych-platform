@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { completeGuestAttempt } from "@/lib/assessment/attempts";
-import { attemptErrorResponse, readBearerToken } from "@/lib/assessment/http";
+import { attemptErrorResponse, readAttemptAccessToken } from "@/lib/assessment/http";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +22,10 @@ export async function POST(
     }
 
     const { attemptId } = await context.params;
+    const accessToken = await readAttemptAccessToken(attemptId);
     const result = await completeGuestAttempt({
       attemptId,
-      token: readBearerToken(request),
+      token: accessToken,
     });
 
     return NextResponse.json({ result }, { headers: { "Cache-Control": "no-store" } });
