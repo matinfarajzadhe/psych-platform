@@ -55,6 +55,15 @@ describe("scoreAssessment", () => {
     ])).toThrow(/does not belong/);
   });
 
+  it("rejects incompatible score ranges within one dimension", () => {
+    const mixedScale = [...questions, {
+      id: "q4", dimensionKey: "openness", options: [
+        { id: "q4-low", score: 0 }, { id: "q4-high", score: 4 },
+      ],
+    }];
+    expect(() => scoreAssessment(mixedScale, [])).toThrow(/incompatible item score ranges/);
+  });
+
   it("rejects unknown questions", () => {
     expect(() => scoreAssessment(questions, [
       { questionId: "missing", optionId: "q1-low" },
