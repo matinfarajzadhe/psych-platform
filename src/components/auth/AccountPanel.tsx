@@ -47,7 +47,7 @@ export function AccountPanel() {
     } finally {
       setHistoryLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     let active = true;
