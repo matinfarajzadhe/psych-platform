@@ -74,7 +74,7 @@ export function AttemptRunner() {
     try {
       const response = await fetch(`/api/attempts/${encodeURIComponent(attemptId)}/complete`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json" },
         body: "{}",
       });
       const body = await response.json();
