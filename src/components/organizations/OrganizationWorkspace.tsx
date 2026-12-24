@@ -8,10 +8,11 @@ type Group = { id: string; name: string; _count: { members: number; assignments:
 type Member = { id: string; role: string; user: { id: string; mobile: string; displayName: string | null } };
 type Assignment = { id: string; title: string; status: string; dueAt: string | null; group: { name: string } | null; version: { version: number; assessment: { title: string; slug: string } }; _count: { attempts: number } };
 type PublishedVersion = { id: string; title: string; slug: string; version: number };
+type Invitation = { id: string; mobile: string; role: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null; groups: { id: string; name: string }[] };
 type AvailableAssignment = { id: string; title: string; instructions: string | null; dueAt: string | null; allowRetake: boolean; group: string | null; assessment: { title: string; slug: string }; version: number; estimatedMins: number; latestAttempt: { id: string; status: string; startedAt: string; completedAt: string | null } | null };
 
-export function OrganizationWorkspace({ organizationId, canManage, groups, members, assignments, publishedVersions }: {
-  organizationId: string; canManage: boolean; groups: Group[]; members: Member[]; assignments: Assignment[]; publishedVersions: PublishedVersion[];
+export function OrganizationWorkspace({ organizationId, canManage, groups, members, assignments, invitations, publishedVersions }: {
+  organizationId: string; canManage: boolean; groups: Group[]; members: Member[]; assignments: Assignment[]; invitations: Invitation[]; publishedVersions: PublishedVersion[];
 }) {
   const router = useRouter();
   const [groupName, setGroupName] = useState("");
@@ -79,6 +80,17 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
     setBusy(key); setError(""); setNotice("");
     try { await action(); setNotice("عملیات با موفقیت انجام شد."); router.refresh(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "خطای نامشخص رخ داد."); }
+    finally { setBusy(""); }
+  }
+
+  async function revokeInvitation(invitationId: string) {
+    setBusy(invitationId); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/invitations/${invitationId}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error?.message || "لغو دعوت انجام نشد.");
+      setNotice("دعوت لغو شد."); router.refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "لغو دعوت انجام نشد."); }
     finally { setBusy(""); }
   }
 
@@ -179,6 +191,14 @@ export function OrganizationWorkspace({ organizationId, canManage, groups, membe
         </article>) : <p className="text-xs text-[#87918b]">در حال حاضر تکلیف فعالی برای شما وجود ندارد.</p>}
       </div>
     </section>
+
+    {canManage && <section className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
+      <h2 className="font-extrabold">دعوت‌های سازمان</h2>
+      <div className="mt-4 space-y-3">{invitations.length ? invitations.map(invitation=><div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f8f5] p-4">
+        <div><p className="text-sm font-bold" dir="ltr">{invitation.mobile}</p><p className="mt-1 text-[11px] text-[#87918b]">{invitation.role} · {invitation.groups.map(group=>group.name).join("، ") || "بدون گروه"} · انقضا: {new Date(invitation.expiresAt).toLocaleDateString("fa-IR")}</p></div>
+        {invitation.acceptedAt ? <span className="rounded-full bg-[#edf4ed] px-3 py-1.5 text-[10px] font-bold text-[#52715d]">پذیرفته‌شده</span> : invitation.revokedAt || new Date(invitation.expiresAt) <= new Date() ? <span className="rounded-full bg-[#f4f1e8] px-3 py-1.5 text-[10px] font-bold text-[#8b7145]">غیرفعال</span> : <button disabled={busy===invitation.id} onClick={()=>void revokeInvitation(invitation.id)} className="rounded-full border border-[#e4d7c6] bg-white px-4 py-2 text-[11px] font-bold text-[#8b7145]">لغو دعوت</button>}
+      </div>) : <p className="text-xs text-[#87918b]">دعوتی ثبت نشده است.</p>}</div>
+    </section>}
 
     <section className="rounded-2xl border border-[#e7e8e1] bg-white p-5">
       <h2 className="font-extrabold">تکالیف ارزیابی</h2>
