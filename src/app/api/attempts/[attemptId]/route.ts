@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findGuestAttempt, readAnswerMap } from "@/lib/assessment/attempts";
-import { attemptErrorResponse, readBearerToken } from "@/lib/assessment/http";
+import { attemptErrorResponse, readAttemptAccessToken } from "@/lib/assessment/http";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,8 @@ export async function GET(
 ) {
   try {
     const { attemptId } = await context.params;
-    const attempt = await findGuestAttempt(attemptId, readBearerToken(request));
+    const accessToken = await readAttemptAccessToken(attemptId);
+    const attempt = await findGuestAttempt(attemptId, accessToken);
 
     return NextResponse.json({
       attempt: {
