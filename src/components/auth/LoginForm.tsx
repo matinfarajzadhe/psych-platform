@@ -39,7 +39,11 @@ export function LoginForm() {
       const response=await fetch("/api/auth/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mobile,challengeId,code}),cache:"no-store"});
       const body=await response.json();
       if(!response.ok)throw new Error(body?.error?.message||"تأیید کد انجام نشد.");
-      router.push("/account");
+      const requestedPath = new URLSearchParams(window.location.search).get("next");
+      const safePath = requestedPath && requestedPath.startsWith("/") && !requestedPath.startsWith("//") && !requestedPath.includes("\\")
+        ? requestedPath
+        : "/account";
+      router.push(safePath);
     }catch(caught){setError(caught instanceof Error?caught.message:"خطای نامشخص رخ داد.");}
     finally{setBusy(false);}
   }
