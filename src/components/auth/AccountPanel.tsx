@@ -106,6 +106,8 @@ export function AccountPanel() {
       </div>
 
       {(user.role === "ADMIN" || user.role === "SUPER_ADMIN") && <Link href="/admin" className="mt-8 ml-3 inline-flex items-center gap-2 rounded-full bg-[#edf2ed] px-5 py-3 text-sm font-bold text-[#56715f]">ورود به پنل مدیریت</Link>}
+      {(user.role === "SCIENTIFIC_REVIEWER" || user.role === "SUPER_ADMIN") && <Link href="/scientific-review" className="mt-8 ml-3 inline-flex items-center gap-2 rounded-full bg-[#edf2ed] px-5 py-3 text-sm font-bold text-[#56715f]">ورود به پنل بازبینی علمی</Link>}
+      <Link href="/organizations" className="mt-8 ml-3 inline-flex items-center gap-2 rounded-full bg-[#edf2ed] px-5 py-3 text-sm font-bold text-[#56715f]">فضای سازمانی</Link>
       <button onClick={logout} className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#e7e5dd] px-5 py-3 text-sm font-bold text-[#5d6c6d]"><LogOut size={16} /> خروج از حساب</button>
     </div>
   </section>;
