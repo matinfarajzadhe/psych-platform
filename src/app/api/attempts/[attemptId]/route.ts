@@ -1,0 +1,40 @@
+import { NextResponse } from "next/server";
+import { findGuestAttempt, readAnswerMap } from "@/lib/assessment/attempts";
+import { attemptErrorResponse, readBearerToken } from "@/lib/assessment/http";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ attemptId: string }> },
+) {
+  try {
+    const { attemptId } = await context.params;
+    const attempt = await findGuestAttempt(attemptId, readBearerToken(request));
+
+    return NextResponse.json({
+      attempt: {
+        id: attempt.id,
+        status: attempt.status,
+        startedAt: attempt.startedAt.toISOString(),
+        expiresAt: attempt.expiresAt?.toISOString() ?? null,
+        answeredQuestions: Object.keys(readAnswerMap(attempt.answers)).length,
+        totalQuestions: attempt.version.questions.length,
+      },
+      assessment: {
+        title: attempt.version.assessmentId,
+        version: attempt.version.version,
+        estimatedMins: attempt.version.estimatedMins,
+      },
+      questions: attempt.version.questions.map((question) => ({
+        id: question.id,
+        prompt: question.prompt,
+        sortOrder: question.sortOrder,
+        options: question.options.map((option) => ({ id: option.id, label: option.label, sortOrder: option.sortOrder })),
+      })),
+      answers: readAnswerMap(attempt.answers),
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return attemptErrorResponse(error);
+  }
+}
