@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createGuestAccessToken, GUEST_ATTEMPT_TTL_HOURS, hashAccessToken } from "@/lib/assessment/attempts";
-import { attemptErrorResponse } from "@/lib/assessment/http";
+import { attachAttemptAccessCookie, attemptErrorResponse } from "@/lib/assessment/http";
 
 export const dynamic = "force-dynamic";
 
@@ -73,9 +73,8 @@ export async function POST(
       },
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       attemptId: attempt.id,
-      accessToken,
       expiresAt: expiresAt.toISOString(),
       assessment: {
         slug: assessment.slug,
@@ -96,6 +95,7 @@ export async function POST(
         })),
       })),
     }, { headers: { "Cache-Control": "no-store" } });
+    return attachAttemptAccessCookie(response, attempt.id, accessToken, expiresAt);
   } catch (error) {
     return attemptErrorResponse(error);
   }
