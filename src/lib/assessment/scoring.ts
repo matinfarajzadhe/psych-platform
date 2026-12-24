@@ -62,6 +62,7 @@ export function scoreAssessment(
   }
 
   const questionById = new Map<string, ScoringQuestion>();
+  const dimensionScales = new Map<string, { min: number; max: number }>();
   for (const question of questions) {
     if (questionById.has(question.id)) {
       throw new ScoringInputError(`Duplicate question id: ${question.id}`);
@@ -75,6 +76,17 @@ export function scoreAssessment(
     if (question.options.length < 2) {
       throw new ScoringInputError(`Question ${question.id} must have at least two options.`);
     }
+    const itemScores = question.options.map((option) => option.score);
+    const itemMin = Math.min(...itemScores);
+    const itemMax = Math.max(...itemScores);
+    const knownScale = dimensionScales.get(question.dimensionKey);
+    if (knownScale && (knownScale.min !== itemMin || knownScale.max !== itemMax)) {
+      throw new ScoringInputError(
+        `Dimension ${question.dimensionKey} mixes incompatible item score ranges.`,
+      );
+    }
+    dimensionScales.set(question.dimensionKey, { min: itemMin, max: itemMax });
+
     const optionIds = new Set<string>();
     for (const option of question.options) {
       if (optionIds.has(option.id)) {
@@ -104,7 +116,6 @@ export function scoreAssessment(
   }
 
   const buckets = new Map<string, { weightedTotal: number; totalWeight: number; min: number; max: number; count: number }>();
-  const dimensionScales = new Map<string, { min: number; max: number }>();
 
   for (const question of questions) {
     const optionId = answerByQuestion.get(question.id);
@@ -114,13 +125,6 @@ export function scoreAssessment(
     const scores = question.options.map((option) => option.score);
     const min = Math.min(...scores);
     const max = Math.max(...scores);
-    const knownScale = dimensionScales.get(question.dimensionKey);
-    if (knownScale && (knownScale.min !== min || knownScale.max !== max)) {
-      throw new ScoringInputError(
-        `Dimension ${question.dimensionKey} mixes incompatible item score ranges.`,
-      );
-    }
-    dimensionScales.set(question.dimensionKey, { min, max });
     const value = question.reverseScore ? min + max - selected.score : selected.score;
     const weight = question.weight ?? 1;
 
