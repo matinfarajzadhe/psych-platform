@@ -13,13 +13,19 @@ export function CategoryManager(){
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
 
-  async function load(){
+  async function load(): Promise<Category[]> {
     const response=await fetch("/api/admin/categories",{cache:"no-store"});
     const body=await response.json();
     if(!response.ok)throw new Error(body?.error?.message||"دریافت دسته‌ها ناموفق بود.");
-    setCategories(body.categories);
+    return body.categories as Category[];
   }
-  useEffect(()=>{load().catch((caught)=>setError(caught instanceof Error?caught.message:"خطای نامشخص"));},[]);
+  useEffect(()=>{
+    let active=true;
+    load()
+      .then((items)=>{if(active)setCategories(items);})
+      .catch((caught)=>{if(active)setError(caught instanceof Error?caught.message:"خطای نامشخص");});
+    return ()=>{active=false;};
+  },[]);
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(busy)return;
@@ -28,7 +34,7 @@ export function CategoryManager(){
       const response=await fetch("/api/admin/categories",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug,title,description})});
       const body=await response.json();
       if(!response.ok)throw new Error(body?.error?.message||"ثبت دسته‌بندی انجام نشد.");
-      setSlug("");setTitle("");setDescription("");setNotice("دسته‌بندی با موفقیت ایجاد شد.");await load();
+      setSlug("");setTitle("");setDescription("");setNotice("دسته‌بندی با موفقیت ایجاد شد.");setCategories(await load());
     }catch(caught){setError(caught instanceof Error?caught.message:"خطای نامشخص");}
     finally{setBusy(false);}
   }
