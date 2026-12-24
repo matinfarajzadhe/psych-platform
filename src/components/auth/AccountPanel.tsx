@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Activity, LoaderCircle, LogOut, UserRound } from "lucide-react";
@@ -30,7 +30,7 @@ export function AccountPanel() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
 
-  async function loadHistory(nextCursor?: string) {
+  const loadHistory = useCallback(async (nextCursor?: string) => {
     setHistoryLoading(true);
     setHistoryError("");
     try {
@@ -62,7 +62,7 @@ export function AccountPanel() {
       .catch(() => { if (active) setError("دریافت اطلاعات حساب انجام نشد."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [router]);
+  }, [router, loadHistory]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
