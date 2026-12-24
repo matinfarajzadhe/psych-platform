@@ -24,6 +24,8 @@ jobs:
         run: npx prisma validate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/psych_platform?schema=public
+      - name: Lint
+        run: npm run lint
       - name: Type check
         run: npm run typecheck
       - name: Unit tests
