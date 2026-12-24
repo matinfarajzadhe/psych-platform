@@ -98,7 +98,7 @@ export function AccountPanel() {
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e4e9e3]"><div className="h-full rounded-full bg-[#789486]" style={{ width: `${Math.max(0, Math.min(100, dimension.normalizedPercent))}%` }} /></div>
               </div>)}
             </div> : null}
-            {attempt.status === "IN_PROGRESS" && <Link href={`/assessments/${attempt.assessment.slug}`} className="mt-4 inline-block text-xs font-bold text-[#668675]">مشاهده ارزیابی</Link>}
+            {attempt.status === "IN_PROGRESS" && <Link href={`/attempts/${attempt.id}`} className="mt-4 inline-block text-xs font-bold text-[#668675]">مشاهده ارزیابی</Link>}
           </article>)}
         </div>
         {historyLoading && <div className="mt-5 flex items-center justify-center gap-2 text-sm text-[#718087]"><LoaderCircle className="animate-spin" size={16} />در حال دریافت...</div>}
@@ -106,6 +106,7 @@ export function AccountPanel() {
       </div>
 
       {(user.role === "ADMIN" || user.role === "SUPER_ADMIN") && <Link href="/admin" className="mt-8 ml-3 inline-flex items-center gap-2 rounded-full bg-[#edf2ed] px-5 py-3 text-sm font-bold text-[#56715f]">ورود به پنل مدیریت</Link>}
+      {(user.role === "SCIENTIFIC_REVIEWER" || user.role === "SUPER_ADMIN") && <Link href="/scientific-review" className="mt-8 ml-3 inline-flex items-center gap-2 rounded-full bg-[#edf2ed] px-5 py-3 text-sm font-bold text-[#56715f]">ورود به پنل بازبینی علمی</Link>}
       <button onClick={logout} className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#e7e5dd] px-5 py-3 text-sm font-bold text-[#5d6c6d]"><LogOut size={16} /> خروج از حساب</button>
     </div>
   </section>;
