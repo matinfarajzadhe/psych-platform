@@ -26,20 +26,41 @@ export function AttemptRunner() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
+  const fetchAttempt = useCallback(async (): Promise<AttemptPayload> => {
     const response = await fetch(`/api/attempts/${encodeURIComponent(attemptId)}`, {
       cache: "no-store",
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body?.error?.message || "بازیابی آزمون انجام نشد.");
-    setData(body as AttemptPayload);
-    setAnswers(body.answers ?? {});
-    if (body.result) setResult(body.result as Result);
+    return body as AttemptPayload;
   }, [attemptId]);
 
+  const applyAttempt = useCallback((body: AttemptPayload) => {
+    setData(body);
+    setAnswers(body.answers ?? {});
+    if (body.result) setResult(body.result as Result);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    applyAttempt(await fetchAttempt());
+  }, [applyAttempt, fetchAttempt]);
+
   useEffect(() => {
-    refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "بازیابی آزمون ناموفق بود.")).finally(() => setLoading(false));
-  }, [refresh]);
+    let active = true;
+    fetchAttempt()
+      .then((body) => {
+        if (active) applyAttempt(body);
+      })
+      .catch((caught) => {
+        if (active) setError(caught instanceof Error ? caught.message : "بازیابی آزمون ناموفق بود.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applyAttempt, fetchAttempt]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const progress = data?.questions.length ? (answeredCount / data.questions.length) * 100 : 0;
