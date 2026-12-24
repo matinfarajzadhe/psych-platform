@@ -18,11 +18,11 @@ export async function POST(_request: Request, context: { params: Promise<{ organ
         id: assignmentId,
         organizationId,
         status: "ACTIVE",
-        OR: [{ opensAt: null }, { opensAt: { lte: now } }],
-        AND: [{ OR: [{ closesAt: null }, { closesAt: { gt: now } }] }, { OR: [{ dueAt: null }, { dueAt: { gt: now } }] }],
-        OR: [
-          { groupId: null },
-          { group: { members: { some: { userId: access.user.id } } } },
+        AND: [
+          { OR: [{ opensAt: null }, { opensAt: { lte: now } }] },
+          { OR: [{ closesAt: null }, { closesAt: { gt: now } }] },
+          { OR: [{ dueAt: null }, { dueAt: { gt: now } }] },
+          { OR: [{ groupId: null }, { group: { members: { some: { userId: access.user.id } } } }] },
         ],
       },
       include: {
