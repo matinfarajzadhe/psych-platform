@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth/admin";
 import { createGuestAccessToken, GUEST_ATTEMPT_TTL_HOURS, hashAccessToken } from "@/lib/assessment/attempts";
 import { attachAttemptAccessCookie, attemptErrorResponse } from "@/lib/assessment/http";
 
@@ -60,10 +61,12 @@ export async function POST(
       );
     }
 
+    const user = await getCurrentUser();
     const accessToken = createGuestAccessToken();
     const expiresAt = new Date(Date.now() + GUEST_ATTEMPT_TTL_HOURS * 60 * 60 * 1000);
     const attempt = await prisma.assessmentAttempt.create({
       data: {
+        userId: user?.id ?? null,
         versionId: version.id,
         status: "IN_PROGRESS",
         answers: {},
