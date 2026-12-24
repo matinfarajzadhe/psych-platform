@@ -66,7 +66,9 @@ export async function POST(request: Request, context: { params: Promise<{ organi
       return created;
     });
 
-    const inviteUrl = new URL(`/organization-invite/${token}`, request.url).toString();
+    const invitePath = `/organization-invite/${token}`;
+    const configuredBaseUrl = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL;
+    const inviteUrl = configuredBaseUrl ? new URL(invitePath, configuredBaseUrl).toString() : invitePath;
     return NextResponse.json({ invitation, inviteUrl }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return organizationErrorResponse(error);
