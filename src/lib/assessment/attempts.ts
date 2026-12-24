@@ -164,8 +164,7 @@ export async function completeGuestAttempt(input: { attemptId: string; token: st
       status: AttemptStatus.COMPLETED,
       rawScores: result as unknown as Prisma.InputJsonValue,
       completedAt,
-      accessTokenHash: null,
-    },
+          },
   });
 
   if (updated.count !== 1) {
