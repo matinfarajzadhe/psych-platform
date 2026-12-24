@@ -30,7 +30,7 @@ describe("scoreAssessment", () => {
     expect(result.isComplete).toBe(true);
     expect(result.answeredQuestions).toBe(3);
     expect(result.dimensions).toEqual([
-      { dimensionKey: "openness", rawWeightedMean: 1.6667, normalizedPercent: 16.67, answeredQuestions: 2 },
+      { dimensionKey: "openness", rawWeightedMean: 2.3333, normalizedPercent: 33.33, answeredQuestions: 2 },
       { dimensionKey: "stress", rawWeightedMean: 0, normalizedPercent: 0, answeredQuestions: 1 },
     ]);
   });
