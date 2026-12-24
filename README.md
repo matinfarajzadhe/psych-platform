@@ -24,6 +24,7 @@
    ```bash
    npm run db:generate
    npm run db:migrate
+npm run db:seed
    ```
 6. اجرای سایت:
    ```bash
