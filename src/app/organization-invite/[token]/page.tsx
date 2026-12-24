@@ -6,7 +6,7 @@ export default async function OrganizationInvitePage({ params }: { params: Promi
   const { token } = await params;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=/organization-invite/${encodeURIComponent(token)}`);
-  return <main className="flex min-h-screen items-center justify-center bg-[#f7f7f3] px-4 py-10" dir="rtl">
+  return <main className="flex min-h-screen items-center justify-center bg-[#f7f7f3] px-4 py-10" dir="rtl"><meta name="referrer" content="no-referrer"/>
     <OrganizationInviteAccept token={token}/>
   </main>;
 }
