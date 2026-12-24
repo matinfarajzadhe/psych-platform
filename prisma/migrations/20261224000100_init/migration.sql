@@ -178,3 +178,20 @@ CREATE INDEX "AuthSession_expiresAt_revokedAt_idx" ON "AuthSession"("expiresAt",
 
 ALTER TABLE "AuthSession" ADD CONSTRAINT "AuthSession_userId_fkey"
   FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+CREATE TABLE "AuditLog" (
+  "id" TEXT NOT NULL,
+  "actorUserId" TEXT,
+  "action" TEXT NOT NULL,
+  "entity" TEXT NOT NULL,
+  "entityId" TEXT,
+  "metadata" JSONB,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
+);
+
+CREATE INDEX "AuditLog_actorUserId_createdAt_idx" ON "AuditLog"("actorUserId", "createdAt");
+CREATE INDEX "AuditLog_entity_entityId_createdAt_idx" ON "AuditLog"("entity", "entityId", "createdAt");
+
+ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_actorUserId_fkey"
+  FOREIGN KEY ("actorUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
