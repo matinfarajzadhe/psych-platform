@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireOrganizationAccess, organizationErrorResponse } from "@/lib/auth/organization";
 import { createGuestAccessToken, GUEST_ATTEMPT_TTL_HOURS, hashAccessToken } from "@/lib/assessment/attempts";
@@ -6,8 +7,12 @@ import { attachAttemptAccessCookie } from "@/lib/assessment/http";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(_request: Request, context: { params: Promise<{ organizationId: string; assignmentId: string }> }) {
+export async function POST(request: Request, context: { params: Promise<{ organizationId: string; assignmentId: string }> }) {
   try {
+    const body = await request.json().catch(() => null);
+    const consent = z.object({ consentAccepted: z.literal(true) }).strict().safeParse(body);
+    if (!consent.success) return NextResponse.json({ error: { code: "CONSENT_REQUIRED", message: "برای شروع ارزیابی، تأیید آگاهی از شرایط و محدودیت‌های آن الزامی است." } }, { status: 400 });
+
     const { organizationId, assignmentId } = await context.params;
     const access = await requireOrganizationAccess(organizationId);
     if (!access.membership) return NextResponse.json({ error: { code: "MEMBERSHIP_REQUIRED", message: "برای شروع تکلیف باید عضو سازمان باشید." } }, { status: 403 });
