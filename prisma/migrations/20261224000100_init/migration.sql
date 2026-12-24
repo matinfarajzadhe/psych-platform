@@ -1,5 +1,5 @@
 -- Initial schema for the Persian psychology assessment platform.
-CREATE TYPE "UserRole" AS ENUM ('USER', 'ADMIN', 'SUPER_ADMIN', 'ORGANIZATION_ADMIN');
+CREATE TYPE "UserRole" AS ENUM ('USER', 'ADMIN', 'SUPER_ADMIN', 'ORGANIZATION_ADMIN', 'SCIENTIFIC_REVIEWER');
 CREATE TYPE "AssessmentStatus" AS ENUM ('DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED');
 CREATE TYPE "AttemptStatus" AS ENUM ('IN_PROGRESS', 'COMPLETED', 'ABANDONED');
 CREATE TYPE "OrderStatus" AS ENUM ('PENDING', 'PAID', 'FAILED', 'REFUNDED');
@@ -195,3 +195,66 @@ CREATE INDEX "AuditLog_entity_entityId_createdAt_idx" ON "AuditLog"("entity", "e
 
 ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_actorUserId_fkey"
   FOREIGN KEY ("actorUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+CREATE TYPE "ScientificReviewDecision" AS ENUM ('APPROVED', 'REJECTED', 'REVISION_REQUIRED');
+CREATE TYPE "RightsStatus" AS ENUM ('UNKNOWN', 'PERMITTED', 'PROHIBITED');
+CREATE TYPE "PersianValidationStatus" AS ENUM ('NOT_ASSESSED', 'AVAILABLE', 'UNAVAILABLE');
+
+CREATE TABLE "AssessmentScientificProfile" (
+  "id" TEXT NOT NULL,
+  "versionId" TEXT NOT NULL,
+  "instrumentName" TEXT NOT NULL,
+  "authors" TEXT NOT NULL,
+  "sourceTitle" TEXT,
+  "publicationYear" INTEGER,
+  "sourceUrl" TEXT,
+  "theoryModel" TEXT NOT NULL,
+  "purpose" TEXT NOT NULL,
+  "targetPopulation" TEXT NOT NULL,
+  "minAge" INTEGER,
+  "maxAge" INTEGER,
+  "translationVersion" TEXT NOT NULL,
+  "itemCount" INTEGER NOT NULL,
+  "constructDefinitions" JSONB NOT NULL,
+  "validityEvidence" TEXT NOT NULL,
+  "reliabilityEvidence" TEXT NOT NULL,
+  "persianValidationStatus" "PersianValidationStatus" NOT NULL DEFAULT 'NOT_ASSESSED',
+  "persianValidationEvidence" TEXT,
+  "scoringMethod" TEXT NOT NULL,
+  "interpretationMethod" TEXT NOT NULL,
+  "limitations" TEXT NOT NULL,
+  "references" JSONB NOT NULL,
+  "rightsStatus" "RightsStatus" NOT NULL DEFAULT 'UNKNOWN',
+  "rightsHolder" TEXT,
+  "licenseName" TEXT,
+  "licenseUrl" TEXT,
+  "licenseNotes" TEXT,
+  "updatedByUserId" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "AssessmentScientificProfile_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "ScientificReview" (
+  "id" TEXT NOT NULL,
+  "versionId" TEXT NOT NULL,
+  "reviewerUserId" TEXT NOT NULL,
+  "decision" "ScientificReviewDecision" NOT NULL,
+  "notes" TEXT,
+  "profileSnapshotHash" TEXT NOT NULL,
+  "reviewedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "ScientificReview_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "AssessmentScientificProfile_versionId_key" ON "AssessmentScientificProfile"("versionId");
+CREATE INDEX "ScientificReview_versionId_reviewedAt_idx" ON "ScientificReview"("versionId", "reviewedAt");
+CREATE INDEX "ScientificReview_reviewerUserId_reviewedAt_idx" ON "ScientificReview"("reviewerUserId", "reviewedAt");
+
+ALTER TABLE "AssessmentScientificProfile" ADD CONSTRAINT "AssessmentScientificProfile_versionId_fkey"
+  FOREIGN KEY ("versionId") REFERENCES "AssessmentVersion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "AssessmentScientificProfile" ADD CONSTRAINT "AssessmentScientificProfile_updatedByUserId_fkey"
+  FOREIGN KEY ("updatedByUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "ScientificReview" ADD CONSTRAINT "ScientificReview_versionId_fkey"
+  FOREIGN KEY ("versionId") REFERENCES "AssessmentVersion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "ScientificReview" ADD CONSTRAINT "ScientificReview_reviewerUserId_fkey"
+  FOREIGN KEY ("reviewerUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

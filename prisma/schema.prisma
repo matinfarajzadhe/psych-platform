@@ -40,6 +40,24 @@ enum OtpDeliveryStatus {
   FAILED
 }
 
+enum ScientificReviewDecision {
+  APPROVED
+  REJECTED
+  REVISION_REQUIRED
+}
+
+enum RightsStatus {
+  UNKNOWN
+  PERMITTED
+  PROHIBITED
+}
+
+enum PersianValidationStatus {
+  NOT_ASSESSED
+  AVAILABLE
+  UNAVAILABLE
+}
+
 model User {
   id          String   @id @default(cuid())
   mobile      String   @unique
@@ -52,6 +70,8 @@ model User {
   orders      Order[]
   sessions    AuthSession[]
   auditLogs   AuditLog[]
+  scientificProfilesUpdated AssessmentScientificProfile[] @relation("ScientificProfileEditor")
+  scientificReviews ScientificReview[] @relation("ScientificReviewReviewer")
 }
 
 model AssessmentCategory {
@@ -88,6 +108,8 @@ model AssessmentVersion {
   questions      Question[]
   dimensions     Dimension[]
   attempts       AssessmentAttempt[]
+  scientificProfile AssessmentScientificProfile?
+  scientificReviews ScientificReview[]
   createdAt      DateTime @default(now())
 
   @@unique([assessmentId, version])
@@ -213,4 +235,55 @@ model AuditLog {
 
   @@index([actorUserId, createdAt])
   @@index([entity, entityId, createdAt])
+}
+
+model AssessmentScientificProfile {
+  id                         String @id @default(cuid())
+  versionId                  String @unique
+  version                    AssessmentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  instrumentName             String
+  authors                    String
+  sourceTitle                String?
+  publicationYear            Int?
+  sourceUrl                  String?
+  theoryModel                String
+  purpose                    String
+  targetPopulation           String
+  minAge                     Int?
+  maxAge                     Int?
+  translationVersion         String
+  itemCount                  Int
+  constructDefinitions       Json
+  validityEvidence           String
+  reliabilityEvidence        String
+  persianValidationStatus    PersianValidationStatus @default(NOT_ASSESSED)
+  persianValidationEvidence  String?
+  scoringMethod              String
+  interpretationMethod       String
+  limitations                String
+  references                 Json
+  rightsStatus               RightsStatus @default(UNKNOWN)
+  rightsHolder                String?
+  licenseName                 String?
+  licenseUrl                  String?
+  licenseNotes                String?
+  updatedByUserId             String?
+  updatedBy                   User? @relation("ScientificProfileEditor", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+}
+
+model ScientificReview {
+  id                  String @id @default(cuid())
+  versionId           String
+  version             AssessmentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  reviewerUserId      String
+  reviewer             User @relation("ScientificReviewReviewer", fields: [reviewerUserId], references: [id], onDelete: Restrict)
+  decision             ScientificReviewDecision
+  notes                String?
+  profileSnapshotHash  String
+  reviewedAt           DateTime @default(now())
+
+  @@index([versionId, reviewedAt])
+  @@index([reviewerUserId, reviewedAt])
 }
