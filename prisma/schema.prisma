@@ -59,6 +59,29 @@ enum PersianValidationStatus {
   UNAVAILABLE
 }
 
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum OrganizationMemberRole {
+  OWNER
+  ADMIN
+  ANALYST
+  MEMBER
+}
+
+enum OrganizationMemberStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum AssessmentAssignmentStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
 model User {
   id          String   @id @default(cuid())
   mobile      String   @unique
@@ -73,6 +96,10 @@ model User {
   auditLogs   AuditLog[]
   scientificProfilesUpdated AssessmentScientificProfile[] @relation("ScientificProfileEditor")
   scientificReviews ScientificReview[] @relation("ScientificReviewReviewer")
+  organizationMemberships OrganizationMembership[]
+  organizationGroupMemberships OrganizationGroupMember[]
+  createdOrganizationAssignments AssessmentAssignment[] @relation("AssignmentCreator")
+  organizationAssignmentAttempts OrganizationAssignmentAttempt[]
 }
 
 model AssessmentCategory {
@@ -111,6 +138,7 @@ model AssessmentVersion {
   attempts       AssessmentAttempt[]
   scientificProfile AssessmentScientificProfile?
   scientificReviews ScientificReview[]
+  organizationAssignments AssessmentAssignment[]
   createdAt      DateTime @default(now())
 
   @@unique([assessmentId, version])
@@ -170,6 +198,7 @@ model AssessmentAttempt {
   startedAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
   completedAt      DateTime?
+  organizationAssignmentAttempts OrganizationAssignmentAttempt[]
 
   @@index([versionId, status])
   @@index([userId, startedAt])
@@ -287,4 +316,102 @@ model ScientificReview {
 
   @@index([versionId, reviewedAt])
   @@index([reviewerUserId, reviewedAt])
+}
+
+
+model Organization {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  legalName   String?
+  status      OrganizationStatus @default(ACTIVE)
+  memberships OrganizationMembership[]
+  groups      OrganizationGroup[]
+  assignments AssessmentAssignment[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model OrganizationMembership {
+  id             String @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrganizationMemberRole @default(MEMBER)
+  status         OrganizationMemberStatus @default(ACTIVE)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+  @@index([organizationId, role, status])
+}
+
+model OrganizationGroup {
+  id             String @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  members        OrganizationGroupMember[]
+  assignments    AssessmentAssignment[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, name])
+  @@index([organizationId, createdAt])
+}
+
+model OrganizationGroupMember {
+  id        String @id @default(cuid())
+  groupId   String
+  group     OrganizationGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId, createdAt])
+}
+
+model AssessmentAssignment {
+  id             String @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  groupId        String?
+  group          OrganizationGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  versionId      String
+  version        AssessmentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  createdByUserId String
+  createdBy      User @relation("AssignmentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  title          String
+  instructions   String?
+  status         AssessmentAssignmentStatus @default(DRAFT)
+  opensAt        DateTime?
+  closesAt       DateTime?
+  dueAt          DateTime?
+  allowRetake    Boolean @default(false)
+  attempts       OrganizationAssignmentAttempt[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([groupId])
+  @@index([versionId])
+}
+
+model OrganizationAssignmentAttempt {
+  id             String @id @default(cuid())
+  assignmentId   String
+  assignment     AssessmentAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  attemptId      String
+  attempt        AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  assignedUserId String
+  assignedUser   User @relation(fields: [assignedUserId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@unique([assignmentId, attemptId])
+  @@index([assignmentId, assignedUserId])
+  @@index([attemptId])
 }
