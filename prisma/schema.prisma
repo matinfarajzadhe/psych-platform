@@ -83,6 +83,7 @@ model AssessmentVersion {
   createdAt      DateTime @default(now())
 
   @@unique([assessmentId, version])
+  @@index([assessmentId, isPublished, version])
 }
 
 model Dimension {
@@ -108,6 +109,8 @@ model Question {
   reverseScore Boolean @default(false)
   weight       Float @default(1)
   options      AnswerOption[]
+
+  @@index([versionId, sortOrder])
 }
 
 model AnswerOption {
@@ -117,19 +120,29 @@ model AnswerOption {
   label      String
   score      Float
   sortOrder  Int @default(0)
+
+  @@index([questionId, sortOrder])
 }
 
 model AssessmentAttempt {
-  id          String @id @default(cuid())
-  userId      String?
-  user        User? @relation(fields: [userId], references: [id])
-  versionId   String
-  version     AssessmentVersion @relation(fields: [versionId], references: [id])
-  status      AttemptStatus @default(IN_PROGRESS)
-  answers     Json?
-  rawScores   Json?
-  startedAt   DateTime @default(now())
-  completedAt DateTime?
+  id               String @id @default(cuid())
+  userId           String?
+  user             User? @relation(fields: [userId], references: [id])
+  versionId        String
+  version          AssessmentVersion @relation(fields: [versionId], references: [id])
+  status           AttemptStatus @default(IN_PROGRESS)
+  answers          Json?
+  rawScores        Json?
+  accessTokenHash  String? @unique
+  consentAcceptedAt DateTime?
+  expiresAt        DateTime?
+  startedAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  completedAt      DateTime?
+
+  @@index([versionId, status])
+  @@index([userId, startedAt])
+  @@index([expiresAt])
 }
 
 model Order {
@@ -143,4 +156,7 @@ model Order {
   providerRef String?
   createdAt   DateTime @default(now())
   paidAt      DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
