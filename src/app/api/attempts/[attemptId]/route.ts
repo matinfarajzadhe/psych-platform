@@ -21,8 +21,9 @@ export async function GET(
         answeredQuestions: Object.keys(readAnswerMap(attempt.answers)).length,
         totalQuestions: attempt.version.questions.length,
       },
+      result: attempt.status === "COMPLETED" ? attempt.rawScores : null,
       assessment: {
-        title: attempt.version.assessmentId,
+        title: attempt.version.assessment.title,
         version: attempt.version.version,
         estimatedMins: attempt.version.estimatedMins,
       },
