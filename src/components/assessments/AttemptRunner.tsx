@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, LoaderCircle, LockKeyhole } from "lucide-react";
 
 type Question = { id: string; prompt: string; sortOrder: number; options: { id: string; label: string; sortOrder: number }[] };
@@ -17,7 +17,6 @@ type Result = { answeredQuestions: number; totalQuestions: number; isComplete: b
 
 export function AttemptRunner() {
   const params = useParams<{ attemptId: string }>();
-  const router = useRouter();
   const attemptId = params.attemptId;
   const [token, setToken] = useState("");
   const [data, setData] = useState<AttemptPayload | null>(null);
