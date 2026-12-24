@@ -100,6 +100,7 @@ model User {
   organizationGroupMemberships OrganizationGroupMember[]
   createdOrganizationAssignments AssessmentAssignment[] @relation("AssignmentCreator")
   organizationAssignmentAttempts OrganizationAssignmentAttempt[]
+  organizationInvitationsCreated OrganizationInvitation[] @relation("OrganizationInvitationCreator")
 }
 
 model AssessmentCategory {
@@ -328,6 +329,7 @@ model Organization {
   memberships OrganizationMembership[]
   groups      OrganizationGroup[]
   assignments AssessmentAssignment[]
+  invitations OrganizationInvitation[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -356,6 +358,7 @@ model OrganizationGroup {
   description    String?
   members        OrganizationGroupMember[]
   assignments    AssessmentAssignment[]
+  invitationGroups OrganizationInvitationGroup[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -414,4 +417,35 @@ model OrganizationAssignmentAttempt {
   @@unique([assignmentId, attemptId])
   @@index([assignmentId, assignedUserId])
   @@index([attemptId])
+}
+
+
+model OrganizationInvitation {
+  id             String @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inviterUserId  String
+  inviter        User @relation("OrganizationInvitationCreator", fields: [inviterUserId], references: [id], onDelete: Restrict)
+  mobile         String
+  role           OrganizationMemberRole @default(MEMBER)
+  tokenHash      String @unique
+  groups         OrganizationInvitationGroup[]
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([mobile, expiresAt])
+}
+
+model OrganizationInvitationGroup {
+  id             String @id @default(cuid())
+  invitationId   String
+  invitation     OrganizationInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  groupId        String
+  group          OrganizationGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([invitationId, groupId])
+  @@index([groupId])
 }
