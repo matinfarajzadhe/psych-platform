@@ -18,7 +18,6 @@ type Result = { answeredQuestions: number; totalQuestions: number; isComplete: b
 export function AttemptRunner() {
   const params = useParams<{ attemptId: string }>();
   const attemptId = params.attemptId;
-  const [token, setToken] = useState("");
   const [data, setData] = useState<AttemptPayload | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busyQuestion, setBusyQuestion] = useState("");
@@ -27,9 +26,9 @@ export function AttemptRunner() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async (accessToken: string) => {
+  const refresh = useCallback(async () => {
     const response = await fetch(`/api/attempts/${encodeURIComponent(attemptId)}`, {
-      headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store",
+      cache: "no-store",
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body?.error?.message || "بازیابی آزمون انجام نشد.");
@@ -39,32 +38,25 @@ export function AttemptRunner() {
   }, [attemptId]);
 
   useEffect(() => {
-    const accessToken = sessionStorage.getItem(`psych-attempt:${attemptId}`) || "";
-    if (!accessToken) {
-      setError("کلید دسترسی این آزمون در مرورگر پیدا نشد. اگر نشست قبلی بسته شده باشد، امکان بازیابی آزمون مهمان وجود ندارد.");
-      setLoading(false);
-      return;
-    }
-    setToken(accessToken);
-    refresh(accessToken).catch((caught) => setError(caught instanceof Error ? caught.message : "بازیابی آزمون ناموفق بود.")).finally(() => setLoading(false));
-  }, [attemptId, refresh]);
+    refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "بازیابی آزمون ناموفق بود.")).finally(() => setLoading(false));
+  }, [refresh]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const progress = data?.questions.length ? (answeredCount / data.questions.length) * 100 : 0;
 
   async function choose(questionId: string, optionId: string) {
-    if (!token || busyQuestion || result) return;
+    if (busyQuestion || result) return;
     setBusyQuestion(questionId);
     setError("");
     try {
       const response = await fetch(`/api/attempts/${encodeURIComponent(attemptId)}/answers`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ questionId, optionId }),
       });
       const body = await response.json();
       if (!response.ok) {
-        if (response.status === 409) await refresh(token);
+        if (response.status === 409) await refresh();
         throw new Error(body?.error?.message || "ذخیره پاسخ انجام نشد.");
       }
       setAnswers((current) => ({ ...current, [questionId]: optionId }));
@@ -76,7 +68,7 @@ export function AttemptRunner() {
   }
 
   async function complete() {
-    if (!token || completing || !data || answeredCount !== data.questions.length) return;
+    if (completing || !data || answeredCount !== data.questions.length) return;
     setCompleting(true);
     setError("");
     try {
@@ -109,7 +101,7 @@ export function AttemptRunner() {
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#e1e6df]"><div className="h-full rounded-full bg-[#789486]" style={{ width: `${Math.min(100, Math.max(0, dimension.normalizedPercent))}%` }}/></div>
         <p className="mt-3 text-xs text-[#87918f]">میانگین وزنی: {new Intl.NumberFormat("fa-IR").format(dimension.rawWeightedMean)}</p>
       </div>)}</div>
-      <div className="mt-8 rounded-2xl border border-[#e6e5dc] p-5 text-sm leading-8 text-[#77827f]">این خلاصه، تشخیص یا توصیه درمانی نیست. دسترسی مهمان به نتیجه روی همین مرورگر و تا زمان اعتبار کلید نشست نگهداری می‌شود؛ برای نگهداری دائمی باید حساب کاربری ایجاد و نتیجه به آن متصل شود.</div>
+      <div className="mt-8 rounded-2xl border border-[#e6e5dc] p-5 text-sm leading-8 text-[#77827f]">این خلاصه، تشخیص یا توصیه درمانی نیست. دسترسی مهمان به نتیجه از طریق کوکی HttpOnly و تا زمان انقضای تلاش نگهداری می‌شود؛ برای نگهداری دائمی باید حساب کاربری ایجاد و نتیجه به آن متصل شود.</div>
       <Link href="/assessments" className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#172a3a] px-6 py-3 text-sm font-bold text-white">بازگشت به ارزیابی‌ها <ArrowLeft size={16}/></Link>
     </div>
   </section></main>;
