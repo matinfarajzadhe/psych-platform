@@ -33,7 +33,8 @@ export async function GET(_request: Request, context: { params: Promise<{ organi
         version: { select: { version: true, assessment: { select: { title: true } } } },
         attempts: {
           where: { attempt: { status: "COMPLETED" } },
-          select: { attempt: { select: { rawScores: true, completedAt: true } } },
+          orderBy: { createdAt: "desc" },
+          select: { assignedUserId: true, attempt: { select: { rawScores: true } } },
         },
       },
     });
@@ -48,7 +49,11 @@ export async function GET(_request: Request, context: { params: Promise<{ organi
         })
       : await prisma.organizationMembership.count({ where: { organizationId, status: "ACTIVE" } });
 
-    const completedCount = assignment.attempts.length;
+    const latestCompletedByUser = new Map<string, unknown>();
+    for (const row of assignment.attempts) {
+      if (!latestCompletedByUser.has(row.assignedUserId)) latestCompletedByUser.set(row.assignedUserId, row.attempt.rawScores);
+    }
+    const completedCount = latestCompletedByUser.size;
     if (eligibleCount < MINIMUM_REPORT_SAMPLE || completedCount < MINIMUM_REPORT_SAMPLE) {
       return NextResponse.json({
         report: {
@@ -60,8 +65,8 @@ export async function GET(_request: Request, context: { params: Promise<{ organi
     }
 
     const dimensionTotals = new Map<string, { total: number; count: number }>();
-    for (const row of assignment.attempts) {
-      for (const dimension of readDimensionValues(row.attempt.rawScores)) {
+    for (const rawScores of latestCompletedByUser.values()) {
+      for (const dimension of readDimensionValues(rawScores)) {
         const bucket = dimensionTotals.get(dimension.dimensionKey) ?? { total: 0, count: 0 };
         bucket.total += dimension.normalizedPercent;
         bucket.count += 1;
