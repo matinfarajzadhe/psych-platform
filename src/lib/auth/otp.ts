@@ -22,7 +22,8 @@ export class AuthFlowError extends Error {
 
 function getSecret(name: "AUTH_SECRET" | "OTP_SECRET"): string {
   const value = process.env[name];
-  if (value && value.length >= 32) return value;
+  const looksLikePlaceholder = !value || value.length < 32 || /^(replace-with|change-this|your-)/i.test(value);
+  if (!looksLikePlaceholder) return value;
   if (process.env.NODE_ENV === "development") {
     return name === "AUTH_SECRET"
       ? "local-development-auth-secret-change-this-before-production"
