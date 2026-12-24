@@ -31,7 +31,7 @@
    npm run dev
    ```
 
-Prisma 7 از Driver Adapter برای PostgreSQL استفاده می‌کند و پیکربندی CLI در `prisma.config.ts` قرار دارد. خروجی Prisma Client در `src/generated/prisma` تولید می‌شود و نباید به‌صورت دستی ویرایش یا commit شود.
+این پروژه از Next.js 16 و Prisma 7 استفاده می‌کند. Prisma 7 از Driver Adapter برای PostgreSQL استفاده می‌کند و پیکربندی CLI در `prisma.config.ts` قرار دارد. خروجی Prisma Client در `src/generated/prisma` تولید می‌شود و نباید به‌صورت دستی ویرایش یا commit شود.
 
 ## فرمان‌ها
 - `npm run dev`: توسعه محلی

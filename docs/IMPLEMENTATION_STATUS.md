@@ -16,8 +16,8 @@
 - API مدیریتی برای داشبورد، دسته‌بندی و ایجاد آزمون؛ ایجادها با AuditLog ثبت می‌شوند
 - ارتقا به Prisma ORM 7.10.1 با Prisma Client generator جدید و PostgreSQL Driver Adapter
 - انتقال تنظیمات CLI به prisma.config.ts و seed TypeScript
-- ارتقای Next.js به نسخه وصله‌شده شاخه 15.5.x
-- GitHub Actions برای Prisma validation، lint، typecheck، unit test و build
+- ارتقای Next.js به شاخه Active LTS نسخه 16.5.2 و مهاجرت به ESLint flat config
+- GitHub Actions برای Prisma validation، lint، typecheck، unit test و build؛ اجرای CI پس از ارتقای Next.js باید بررسی شود
 - مسترپرامپت: [MASTER_PROMPT.md](./MASTER_PROMPT.md)
 - قرارداد API آزمون: [ASSESSMENT_API.md](./ASSESSMENT_API.md)
 - راه‌اندازی مدیر ارشد: [ADMIN_SETUP.md](./ADMIN_SETUP.md)
