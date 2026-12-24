@@ -12,6 +12,7 @@ enum UserRole {
   ADMIN
   SUPER_ADMIN
   ORGANIZATION_ADMIN
+  SCIENTIFIC_REVIEWER
 }
 
 enum AssessmentStatus {
