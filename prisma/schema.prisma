@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+  ORGANIZATION_ADMIN
+}
+
+enum AssessmentStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  mobile      String   @unique
+  email       String?  @unique
+  displayName String?
+  role        UserRole @default(USER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  attempts    AssessmentAttempt[]
+  orders      Order[]
+}
+
+model AssessmentCategory {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  description String?
+  sortOrder   Int           @default(0)
+  assessments Assessment[]
+}
+
+model Assessment {
+  id          String           @id @default(cuid())
+  slug        String           @unique
+  title       String
+  subtitle    String?
+  description String
+  status      AssessmentStatus @default(DRAFT)
+  categoryId  String
+  category    AssessmentCategory @relation(fields: [categoryId], references: [id])
+  versions    AssessmentVersion[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model AssessmentVersion {
+  id             String   @id @default(cuid())
+  assessmentId   String
+  assessment     Assessment @relation(fields: [assessmentId], references: [id])
+  version        Int
+  estimatedMins  Int
+  isPublished    Boolean  @default(false)
+  scientificNote String?
+  questions      Question[]
+  dimensions     Dimension[]
+  attempts       AssessmentAttempt[]
+  createdAt      DateTime @default(now())
+
+  @@unique([assessmentId, version])
+}
+
+model Dimension {
+  id          String @id @default(cuid())
+  versionId   String
+  version     AssessmentVersion @relation(fields: [versionId], references: [id])
+  key         String
+  title       String
+  description String?
+  questions   Question[]
+
+  @@unique([versionId, key])
+}
+
+model Question {
+  id           String @id @default(cuid())
+  versionId    String
+  version      AssessmentVersion @relation(fields: [versionId], references: [id])
+  dimensionId  String?
+  dimension    Dimension? @relation(fields: [dimensionId], references: [id])
+  prompt       String
+  sortOrder    Int @default(0)
+  reverseScore Boolean @default(false)
+  weight       Float @default(1)
+  options      AnswerOption[]
+}
+
+model AnswerOption {
+  id         String @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+  label      String
+  score      Float
+  sortOrder  Int @default(0)
+}
+
+model AssessmentAttempt {
+  id          String @id @default(cuid())
+  userId      String?
+  user        User? @relation(fields: [userId], references: [id])
+  versionId   String
+  version     AssessmentVersion @relation(fields: [versionId], references: [id])
+  status      AttemptStatus @default(IN_PROGRESS)
+  answers     Json?
+  rawScores   Json?
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+}
+
+model Order {
+  id          String @id @default(cuid())
+  userId      String
+  user        User @relation(fields: [userId], references: [id])
+  amount      Int
+  currency    String @default("IRR")
+  status      OrderStatus @default(PENDING)
+  provider    String?
+  providerRef String?
+  createdAt   DateTime @default(now())
+  paidAt      DateTime?
+}
