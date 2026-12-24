@@ -15,7 +15,7 @@ const createSchema = z.object({
 export async function GET(_request: Request, context: { params: Promise<{ organizationId: string }> }) {
   try {
     const { organizationId } = await context.params;
-    await requireOrganizationAccess(organizationId);
+    await requireOrganizationAccess(organizationId, ["OWNER", "ADMIN"]);
     const members = await prisma.organizationMembership.findMany({
       where: { organizationId, status: "ACTIVE" },
       orderBy: { createdAt: "desc" },
