@@ -27,7 +27,6 @@ export function StartAssessmentForm({ slug, assessmentTitle }: Props) {
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error?.message || "شروع ارزیابی انجام نشد.");
 
-      sessionStorage.setItem(`psych-attempt:${data.attemptId}`, data.accessToken);
       router.push(`/attempts/${data.attemptId}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "خطای نامشخص رخ داد.");
@@ -46,6 +45,6 @@ export function StartAssessmentForm({ slug, assessmentTitle }: Props) {
     <button type="button" onClick={start} disabled={!accepted || busy} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#172a3a] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#29465c] disabled:cursor-not-allowed disabled:opacity-45">
       {busy ? "در حال آماده‌سازی..." : `شروع ${assessmentTitle}`} <ArrowLeft size={17}/>
     </button>
-    <p className="mt-4 text-center text-xs text-[#8b9492]">برای حفظ حریم خصوصی، یک کلید دسترسی موقت در نشست مرورگر ذخیره می‌شود.</p>
+    <p className="mt-4 text-center text-xs text-[#8b9492]">کلید دسترسی آزمون در کوکی HttpOnly و فقط برای مسیرهای API همین آزمون نگهداری می‌شود.</p>
   </div>;
 }
