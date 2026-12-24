@@ -45,6 +45,7 @@ export async function findGuestAttempt(attemptId: string, token: string) {
     include: {
       version: {
         include: {
+          assessment: true,
           questions: {
             orderBy: { sortOrder: "asc" },
             include: {
